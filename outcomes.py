@@ -1,7 +1,6 @@
 """Find user tasks in operational instructions. Never execute the instructions."""
 from collections import defaultdict
 from pathlib import Path
-from operator import itemgetter
 import re
 
 # Each rule pairs required signals with optional topics and their evidence patterns.
@@ -73,12 +72,21 @@ def instructions(rows):
     return docs, guides
 
 
-def workflow_candidates(rows):
-    docs, guides = instructions(rows)
+def required_hits(signals, lines):
+    hits = {}
+    for signal in signals.split(";"):
+        source = evidence(signal, lines)
+        if not source:
+            return None
+        hits[signal] = source
+    return hits
+
+
+def workflow_candidates(docs, guides):
     for path, lines in docs.items():
         for phrase, (signals, topics) in TASKS.items():
-            hits = {k: evidence(k, lines) for k in signals.split(";")}
-            if not all(hits.values()):
+            hits = required_hits(signals, lines)
+            if not hits:
                 continue
             first = next(iter(hits.values()))
             priority = path.count("/"), int(first.rsplit(":", 1)[1]) > 5
@@ -99,29 +107,31 @@ NEGATIVE = re.compile(r"\b(?:never|unsupported|cannot|does not|do not|not suppor
 internal = re.compile(r"(?:json|csv|xml|sql|yaml|sqlite) (?:messages?|records?|rows?|documents?|files?|objects?|payloads?)$", re.I).fullmatch
 
 
-def operations(groups):
+def operations(groups, guides):
     for _, path, n, line in groups["code"]:
         match = FUNCTION.search(line)
         if not match:
             continue
         verb, noun = match.groups()
-        if not all((verb in ACTIONS, noun.removesuffix("s") not in INTERNAL)):
+        stem = noun.removesuffix("s")
+        if verb not in ACTIONS or stem in INTERNAL:
             continue
-        obj = noun.removesuffix("s") if not noun.endswith(("ss", "ies", "ses", "us", "is")) else noun
+        obj = noun if noun.endswith(("ss", "ies", "ses", "us", "is")) else stem
         phrase = f"{obj} {ACTIONS[verb]}"
         instruction = re.compile(rf"\b(?:{verb} (?:the )?{obj}s?|{phrase})\b", re.I)
-        for _, guide, i, text in groups["guide"]:
-            if instruction.search(text) and not NEGATIVE.search(text):
+        for guide, i, text in guides:
+            if instruction.search(text):
                 yield (0, False), dict(method="operation", primary=phrase, source=f"{path}:{n}",
                     signals={"action": f"{path}:{n}", "instruction": f"{guide}:{i}"})
                 break
 
 
 def outcome(groups):
-    candidates = list(workflow_candidates(groups["guide"])) or list(operations(groups))
+    docs, guides = instructions(groups["guide"])
+    candidates = list(workflow_candidates(docs, guides)) or list(operations(groups, guides))
     if not candidates:
         return None
-    best = min(candidates, key=itemgetter(0))[0]
+    best = min(priority for priority, _ in candidates)
     winners = {r["primary"]: r for priority, r in candidates if priority == best}
     if len(winners) > 1:
         raise ValueError("Multiple tasks. Narrow the folder or select keywords manually.")

@@ -52,8 +52,8 @@ def signals(rows):
             ref = f"{path}:{number}"
             weight = 1
             if label in ACTIONS:
-                weight += int("_" not in hit[0])
-                weight += 2 * int(text.lstrip().startswith(("pub ", "public ", "export ")))
+                weight += "_" not in hit[0]
+                weight += 2 * text.lstrip().startswith(("pub ", "public ", "export "))
             if label in FORMATS:
                 weight += int(bool(re.search(r"\((?:record|row|event|payload|input|data)\b", text)))
             evidence = by_file[path]
@@ -77,7 +77,7 @@ def infer(rows):
         verb = max(actions, key=weights.get)
         fmt = max(formats, key=weights.get)
         noun = objects[0]
-        priority = (noun not in ("record", "row"), seen[verb][0], seen[fmt][0])
+        priority = (noun not in ("record", "row"), weights[verb], weights[fmt])
         candidates.append((priority, verb, fmt, noun, path))
 
     if not candidates:
@@ -90,8 +90,7 @@ def infer(rows):
 
 def related(action, fmt, noun, evidence, refs):
     """Keep every suggested topic tied to the behavior that supports it."""
-    task = f"{noun}-{action}"
-    tags = {task: f"{evidence[action]} and {evidence[noun]}"}
+    tags = {f"{noun}-{action}": f"{evidence[action]} and {evidence[noun]}"}
     tags[fmt.lower()] = evidence[fmt]
 
     if action == "validation":

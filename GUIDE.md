@@ -39,11 +39,11 @@ Exit code 2 signals invalid input, a file error or a difference. Keep the origin
 
 Use Linux, Windows or macOS in the README and About when applicable. Name a distribution, desktop environment or version only when the task requires it.
 
-Show the general command first. Link to setup details for packages, launchers and fixes. Put required versions beside the steps. List only systems you tested as verified.
+Show the general command first. Link to setup details for packages, launchers and fixes. List required versions beside the steps. Mark only tested systems as verified.
 
 ## Show the business value
 
-Start with an action, the thing it affects and a result the reader can verify. Name the cost of the current problem. Explain how the build changes that outcome.
+Lead with the action, its target and a result readers can verify. State what the problem costs. Explain how the build changes that outcome.
 
 | Weak copy | Useful copy |
 | --- | --- |
@@ -75,12 +75,12 @@ Follow [GitHub README guidance](https://docs.github.com/en/repositories/managing
 
 ## Review the language
 
-Never use em dashes in the README, About, topics or other reader-facing text. Use a period, a comma or a line break. Check imported sections after merging. Fix rejected fields in the brief. Preserve command flags and exact technical names.
+Never use em dashes in the README, About, topics or other reader-facing text. Use a period, comma or line break. Check imported sections after merging. Fix rejected fields in the brief. Preserve command flags and exact technical names.
 
 Aim for about 80% ASD-STE100 style. Use 75% as the minimum editorial target. Read each document in context. Record “meets”, “revise” or “uncertain” with a passage and reason. Revise unclear passages. Keep uncertain cases open. These judgments do not establish a numerical score or certification.
 
 - Use short sentences and common words. Prefer active voice. Give one idea per sentence.
-- Explain each necessary technical term on first use. Drop unused acronyms. Keep the same term throughout.
+- Explain each necessary technical term on first use. Drop unused acronyms. Use each term consistently.
 - Put steps in the order people perform them. Show what works, what fails and what to do next.
 - Separate facts, assumptions, decisions, risks and actions when they apply.
 - Cut praise and filler. Keep details needed for accuracy.
@@ -98,10 +98,10 @@ Aim for about 80% ASD-STE100 style. Use 75% as the minimum editorial target. Rea
 | Contribution or issue form | Purpose, required evidence, steps, expected result, review path |
 | Decision or risk report | Facts, assumptions, decision, risks, owner and next action |
 
-Skip fields that do not apply. Keep dates, units, versions and product names consistent. Reserve tables for comparisons. Put commands in code blocks when they need more than one line.
+Skip fields that do not apply. Keep dates, units, versions and product names consistent. Reserve tables for comparisons. Use code blocks for multiline commands.
 
 ## Final check
 
 Run the [preview checks](REVIEW.md) before merging.
 
-Ask a new reader to explain the benefit, run the first task and show the result. Record where they stopped. Fix the first unclear step. Repeat the test. Keep review notes separate from public copy.
+Ask a new reader to explain the benefit, run the first task and show the result. Record where they stopped. Fix the first unclear step. Repeat the test. Keep review notes out of public copy.
