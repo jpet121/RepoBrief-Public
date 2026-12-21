@@ -1,0 +1,29 @@
+{
+  "name": "RepoBrief",
+  "keyword": "GitHub README",
+  "about": "Generate a GitHub README, About description and topics that help readers decide whether to try your project.",
+  "audience": "Maintainers who publish more than one project.",
+  "problem": "When every project page starts differently, readers have to hunt for setup steps and limits.",
+  "value": "RepoBrief puts the benefit and first task up front and shows which files support each suggested keyword.",
+  "needs": "Python 3.10 or later. Run the commands from the RepoBrief folder.",
+  "steps": [
+    "Run `python3 -B brief.py brief.json --repo . --out ../repobrief-preview` to generate this page and its keyword evidence.",
+    "Copy `brief.json` to `project.json`. Replace the sample facts with verified details.",
+    "Remove `keyword` and `topics`. Put `{keyword}` once in the About sentence.",
+    "Run `python3 -B brief.py project.json --repo /path/to/project --out preview`. Use your local project path.",
+    "Check the evidence in `preview/keywords.json`. Confirm the suggested terms describe the same task."
+  ],
+  "result": "Open `preview/README.md`. The first line below the title should match the description in `preview/about.json`.",
+  "limits": "Review each keyword against the cited workflow or code. RepoBrief cannot measure search traffic or publish changes.",
+  "help": "Use a new folder for each preview. See the [guide](GUIDE.md), [example](example/README.md) and [review checklist](REVIEW.md).",
+  "topics": [
+    "github-readme",
+    "readme-generator",
+    "documentation",
+    "github-topics",
+    "keyword-discovery",
+    "markdown",
+    "cli",
+    "python"
+  ]
+}

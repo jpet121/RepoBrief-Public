@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+*.py[cod]
+keywords.json
+preview/
+project.json
