@@ -32,4 +32,4 @@ Review each keyword against the cited workflow or code. RepoBrief cannot measure
 
 ## Help
 
-Use a new folder for each preview. See the [guide](GUIDE.md), [example](example/README.md) and [review checklist](GUIDE.md#verify-a-preview).
+Use a new folder for each preview. See the [guide](GUIDE.md) and [review checklist](GUIDE.md#verify-a-preview).

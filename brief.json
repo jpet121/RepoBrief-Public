@@ -15,7 +15,7 @@
   ],
   "result": "Open `preview/README.md`. The first line below the title should match the description in `preview/about.json`.",
   "limits": "Review each keyword against the cited workflow or code. RepoBrief cannot measure search traffic or publish changes.",
-  "help": "Use a new folder for each preview. See the [guide](GUIDE.md), [example](example/README.md) and [review checklist](GUIDE.md#verify-a-preview).",
+  "help": "Use a new folder for each preview. See the [guide](GUIDE.md) and [review checklist](GUIDE.md#verify-a-preview).",
   "topics": [
     "github-readme",
     "readme-generator",

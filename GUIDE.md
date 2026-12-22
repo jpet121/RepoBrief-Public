@@ -81,5 +81,3 @@ Check the generated text against the project. Use clear language and keep techni
 - Compare the README introduction with the About description.
 - Check the evidence for each suggested keyword and remove unsupported terms.
 - Keep private evidence and local paths out of the published files.
-
-Run `python3 -B -m unittest discover -v` to verify the saved examples, keyword selection and output checks.

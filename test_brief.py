@@ -17,14 +17,13 @@ class TestBrief(unittest.TestCase):
         discovered, _ = enrich(facts, ROOT)
         self.assertEqual(discovered, facts)
 
-    def test_examples(self):
-        for name, dest in [('brief', ROOT), ('example', ROOT / 'example')]:
-            facts = json.loads((ROOT / f'{name}.json').read_text(encoding='utf8'))
-            files = render(facts)
-            for key, value in files.items():
-                self.assertEqual(value, (dest / key).read_text(encoding='utf8'))
-            self.assertEqual(files['README.md'].splitlines()[2],
-                             json.loads(files['about.json'])['description'])
+    def test_starter(self):
+        facts = json.loads((ROOT / 'brief.json').read_text(encoding='utf8'))
+        files = render(facts)
+        self.assertEqual(files['README.md'], (ROOT / 'README.md').read_text(encoding='utf8'))
+        metadata = json.loads(files['about.json'])
+        self.assertEqual(metadata['description'], facts['about'])
+        self.assertEqual(metadata['topics'], facts['topics'])
 
     def test_rejections(self):
         facts = json.loads((ROOT / 'brief.json').read_text(encoding='utf8'))
@@ -45,7 +44,7 @@ class TestBrief(unittest.TestCase):
                                       capture_output=True).returncode
             self.assertEqual(run('--out'), 0)
             for name in ('README.md', 'about.json'):
-                self.assertEqual((dest / name).read_bytes(), (ROOT / name).read_bytes())
+                self.assertEqual((dest / name).read_bytes(), render(json.loads((ROOT / 'brief.json').read_text(encoding='utf8')))[name].encode())
             self.assertFalse((dest / 'keywords.json').exists())
             self.assertEqual(run('--check'), 0)
             page = dest / 'README.md'
