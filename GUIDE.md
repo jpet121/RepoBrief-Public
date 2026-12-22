@@ -73,35 +73,13 @@ Evidence cannot establish search traffic. Review each line in context. Use manua
 
 Follow [GitHub README guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes). Use one title, sentence case headings, descriptive links and image alt text.
 
-## Review the language
+## Verify a preview
 
-Never use em dashes in the README, About, topics or other reader-facing text. Use a period, comma or line break. Check imported sections after merging. Fix rejected fields in the brief. Preserve command flags and exact technical names.
+Check the generated text against the project. Use clear language and keep technical names and commands exact. RepoBrief rejects em dashes in reader-facing copy.
 
-Aim for about 80% ASD-STE100 style. Use 75% as the minimum editorial target. Read each document in context. Record “meets”, “revise” or “uncertain” with a passage and reason. Revise unclear passages. Keep uncertain cases open. These judgments do not establish a numerical score or certification.
+- Confirm that the first command works and the expected result is accurate.
+- Compare the README introduction with the About description.
+- Check the evidence for each suggested keyword and remove unsupported terms.
+- Keep private evidence and local paths out of the published files.
 
-- Use short sentences and common words. Prefer active voice. Give one idea per sentence.
-- Explain each necessary technical term on first use. Drop unused acronyms. Use each term consistently.
-- Put steps in the order people perform them. Show what works, what fails and what to do next.
-- Separate facts, assumptions, decisions, risks and actions when they apply.
-- Cut praise and filler. Keep details needed for accuracy.
-- Preserve code, commands, interface names, exact definitions, standards and required legal text.
-
-## Match the format to the task
-
-| Surface | Order |
-| --- | --- |
-| README | Name, outcome, audience, problem, gain, first task, expected result, limits, help |
-| About | Task and gain in one sentence, then relevant topics in the topic field |
-| Guide | Goal, prerequisites, warning, numbered steps, success check, recovery |
-| Release notes | Version and date, user impact, breaking changes, required action, known limits |
-| Help or error | What happened, affected item, next action, success signal |
-| Contribution or issue form | Purpose, required evidence, steps, expected result, review path |
-| Decision or risk report | Facts, assumptions, decision, risks, owner and next action |
-
-Skip fields that do not apply. Keep dates, units, versions and product names consistent. Reserve tables for comparisons. Use code blocks for multiline commands.
-
-## Final check
-
-Run the [preview checks](REVIEW.md) before merging.
-
-Ask a new reader to explain the benefit, run the first task and show the result. Record where they stopped. Fix the first unclear step. Repeat the test. Keep review notes out of public copy.
+Run `python3 -B -m unittest discover -v` to verify the saved examples, keyword selection and output checks.

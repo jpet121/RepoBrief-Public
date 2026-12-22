@@ -3,4 +3,5 @@ __pycache__/
 *.py[cod]
 keywords.json
 preview/
+manual/
 project.json
