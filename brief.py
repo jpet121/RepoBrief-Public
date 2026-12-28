@@ -1,109 +1,126 @@
-"""Preview a README and GitHub About."""
-import argparse
-from html import unescape
-from discover import enrich, require
-import json
-import re
+"""Create or verify a local preview. Review private evidence before sharing."""
+
+import argparse, json, re
 from pathlib import Path
-
-FIELDS = "name keyword about audience problem value needs result limits help".split()
-
-
-TOPIC = re.compile("[a-z0-9][a-z0-9-]{0,49}")
-ABOUT = re.compile(r"[^\x60*<>\[\]]{1,160}")
-PAGE = """# {name}
-
-{about}
-
-**Who it helps**
-
-{audience}
-
-## Why it matters
-
-{problem}
-
-{value}
-
-## Quick start
-
-{needs}
-
-{steps}
-
-**Expected result**
-
-{result}
-
-## Limits
-
-{limits}
-
-## Help
-
-{help}
-"""
+from html import unescape
 
 
-def line(key, value):
-    if not isinstance(value, str) or not value.strip() or value.splitlines() != [value]:
-        raise ValueError(f"Supply one line for {key}.")
-    require("\u2014" not in unescape(value), f"Remove the em dash from {key}.")
-    return value.strip()
+def clean(field, item):
+    if not isinstance(item, str) or not item.strip() or item.splitlines() != [item]:
+        raise ValueError(f"Enter one nonempty line in {field}.")
+    if "\u2014" in unescape(item):
+        raise ValueError(f"Replace the em dash in {field} with a comma or period.")
+    return item.strip()
+
+
+def validated_fields(data):
+    fields = (
+        "name audience problem value about keyword result needs limits help".split()
+    )
+    if not isinstance(data, dict) or set(data) != set(fields) | {"steps", "topics"}:
+        raise ValueError("Match the fields in brief.json.")
+    page = {key: clean(key, data[key]) for key in fields}
+    for key in ["steps", "topics"]:
+        if not isinstance(data[key], list) or not data[key]:
+            raise ValueError(f"Add at least one entry to {key}.")
+        page[key] = [clean(key, s) for s in data[key]]
+    return page
+
+
+def validate_topics(tags):
+    if (
+        len(tags) > 20
+        or len(set(tags)) != len(tags)
+        or any(not re.fullmatch("[a-z0-9][-a-z0-9]{0,49}", s) for s in tags)
+    ):
+        raise ValueError(
+            "Use up to 20 unique lowercase topic slugs of 1 to 50 characters."
+        )
+
+
+def validate_about(page):
+    desc = page["about"]
+    if len(desc) > 160 or set(desc).intersection("[]<>*`"):
+        raise ValueError("Write About in plain text within 160 characters.")
+    if (
+        len(re.findall(r"(?<!\w)" + re.escape(page["keyword"]) + r"(?!\w)", desc, re.I))
+        != 1
+    ):
+        raise ValueError("Include the exact keyword once in About.")
+    if page["problem"].casefold() == page["value"].casefold():
+        raise ValueError("Explain how the project solves the problem in value.")
+    return desc
 
 
 def render(data):
-    require(isinstance(data, dict), "Use a JSON object.")
-    extra = data.keys() - set(FIELDS + ["steps", "topics"])
-    require(not extra, f"Unknown fields {sorted(extra)}")
-    f = {k: line(k, data.get(k)) for k in FIELDS}
-    for k in ("steps", "topics"):
-        require(isinstance(data.get(k), list) and data[k], f"Supply a nonempty {k} list.")
-    topics = [line("topic", t) for t in data["topics"]]
-    require(len(set(topics)) == len(topics) <= 20, "Use up to 20 distinct topics.")
-    for t in topics:
-        require(TOPIC.fullmatch(t), f"Invalid topic: {t}")
+    page = validated_fields(data)
+    tags = page.pop("topics")
+    validate_topics(tags)
+    desc = validate_about(page)
+    page["steps"] = "\n".join(f"{i}. {s}" for i, s in enumerate(page["steps"], 1))
+    template = json.loads(Path(__file__).with_name("catalog.json").read_bytes())[
+        "brief_PAGE"
+    ]
+    return {
+        "README.md": template.format_map(page),
+        "about.json": json.dumps(
+            {"description": desc, "topics": tags}, ensure_ascii=False, indent=2
+        )
+        + "\n",
+    }
 
-    about = f["about"]
-    require(ABOUT.fullmatch(about), "Use plain text up to 160 characters.")
-    pattern = r"(?<!\w)" + re.escape(f["keyword"]) + r"(?!\w)"
-    require(len(re.findall(pattern, about, re.I)) == 1, "Use the keyword once in About.")
-    require(f["problem"].casefold() != f["value"].casefold(), "State a distinct benefit.")
-    steps = "\n".join(f"{i}. {line('step', s)}" for i, s in enumerate(data["steps"], 1))
-    page = PAGE.format(**f, steps=steps)
-    meta = json.dumps(dict(description=about, topics=topics), indent=2, ensure_ascii=False)
-    return {"README.md": page, "about.json": meta + "\n"}
+
+def write_preview(folder, content):
+    folder.mkdir()
+    created = []
+    try:
+        for name, b in content.items():
+            target = folder / name
+            with target.open("xb") as stream:
+                created.append(target)
+                stream.write(b)
+    except BaseException:
+        for file in created:
+            file.unlink(missing_ok=True)
+        folder.rmdir()
+        raise
+
+
+def verify_preview(folder, content):
+    for name, b in content.items():
+        if (folder / name).read_bytes() != b:
+            raise ValueError(f"{name} differs. Generate a fresh preview to compare.")
+    print("Verified", ", ".join(content))
 
 
 def main():
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("facts", type=Path)
-    cli.add_argument("--repo", type=Path, help="Scan local source")
-    modes = cli.add_mutually_exclusive_group()
-    modes.add_argument("--out", type=Path, help="New preview folder")
-    modes.add_argument("--check", type=Path, help="Compare preview")
-    args = cli.parse_args()
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("facts", type=Path, help="JSON project facts")
+    p.add_argument("--repo", type=Path, help="Replace keywords using local files")
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--out", type=Path, help="Create a new directory")
+    group.add_argument("--check", type=Path, help="Verify every generated byte")
+    args = p.parse_args()
     try:
-        facts = json.loads(args.facts.read_text(encoding="utf-8"))
-        files = {}
+        facts = json.loads(args.facts.read_text(encoding="utf8"))
         if args.repo:
-            facts, report = enrich(facts, args.repo)
-            files["keywords.json"] = json.dumps(report, indent=2) + "\n"
-        files = render(facts) | files
-        if args.check:
-            for k, v in files.items():
-                require((args.check / k).read_bytes() == v.encode(), f"Changed: {k}")
-            print("Verified", ", ".join(files))
-            return
-        if not args.out:
-            print(*files.values(), sep="\n")
-            return
-        args.out.mkdir()
-        for name, content in files.items():
-            with (args.out / name).open("xb") as f:
-                f.write(content.encode())
-    except (OSError, ValueError) as error:
-        cli.error(str(error))
+            from discover import enrich
+
+            facts, proof = enrich(facts, args.repo)
+        docs = render(facts)
+        if args.repo:
+            docs["keywords.json"] = json.dumps(proof, indent=2) + "\n"
+        content = {name: s.encode() for name, s in docs.items()}
+        if args.out:
+            write_preview(args.out, content)
+        elif args.check:
+            verify_preview(args.check, content)
+        else:
+            print(*docs.values(), sep="\n")
+    except FileExistsError:
+        p.error("Preview already exists. Choose a new --out folder.")
+    except (ValueError, OSError) as exc:
+        p.error(str(exc))
 
 
 if __name__ == "__main__":

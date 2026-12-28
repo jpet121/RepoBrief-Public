@@ -1,8 +1,8 @@
-# Write for someone deciding whether to use the project
+# Generate and check a preview
 
-Generate a GitHub README, About description and topics from project facts. The Python CLI finds keywords in code and documentation. Review the Markdown before publishing.
+Use Python 3.10 or later. Generate a GitHub README, About description and topics from verified facts. The Python CLI finds keywords in code and documentation. Review the Markdown before publishing.
 
-Use verified facts to explain the task, audience and benefit. Leave GitHub unchanged until the owner approves publication.
+Keep local paths and `keywords.json` private. Get owner approval before publishing to GitHub.
 
 ## Discover keywords
 
@@ -16,13 +16,13 @@ Use verified facts to explain the task, audience and benefit. Leave GitHub uncha
 python3 -B brief.py project.json --repo /path/to/project --out preview
 ```
 
-Check all three files before editing.
+Run this check before editing. Success prints Verified and the three filenames.
 
 ```sh
 python3 -B brief.py project.json --repo /path/to/project --check preview
 ```
 
-Keep `keywords.json` and local paths private. Compare the README with About.
+Check that the opening sentence below the README title matches About.
 
 ## Keep your own keywords
 
@@ -33,7 +33,13 @@ python3 -B brief.py project.json --out manual
 python3 -B brief.py project.json --check manual
 ```
 
-Exit code 2 signals invalid input, a file error or a difference. Keep the original preview. Merge into a separate copy. Retain warnings, attribution, support, licensing, accessibility and security information. Check final links and return a diff for owner review.
+## Recover from an error
+
+Exit code 2 means invalid input, a file error or a changed preview.
+Check the named field or file. If the preview exists, choose a new folder for `--out`.
+If `--check` reports a difference, compare a fresh preview with the original before merging.
+
+Merge into a separate copy. Retain warnings, attribution, support, licensing, accessibility and security information. Check final links and return a diff for owner review.
 
 ## Name the platform
 
@@ -43,7 +49,7 @@ Show the general command first. Link to setup details for packages, launchers an
 
 ## Show the business value
 
-Lead with the action, its target and a result readers can verify. State what the problem costs. Explain how the build changes that outcome.
+Lead with the action, its target and a result readers can verify. Explain the cost of the problem and how the project helps its audience.
 
 | Weak copy | Useful copy |
 | --- | --- |
@@ -55,7 +61,7 @@ Support examples with facts. For savings, show the baseline, conditions and evid
 
 ## Help people find it
 
-Use `--repo` by default. It replaces saved terms. Check these rules before publishing.
+By default, use `--repo` to replace saved terms.
 
 1. Put one primary phrase in About and repeat that sentence at the start of the README. Stay within 160 characters.
 2. Use 3 to 5 supporting phrases naturally in the README. Explain actual work, outcomes and constraints. Avoid keyword lists.
@@ -73,6 +79,33 @@ Evidence cannot establish search traffic. Review each line in context. Use manua
 
 Follow [GitHub README guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes). Use one title, sentence case headings, descriptive links and image alt text.
 
+## Review the language
+
+Never use em dashes in the README, About, topics or other reader-facing text. Use a period, comma or line break. Check merged text. Fix rejected fields in the brief. Preserve command flags and exact technical names.
+
+Aim for about 80% ASD-STE100 style. Use 75% as the minimum editorial target. Read each document in context. Record “meets”, “revise” or “uncertain” with a passage and reason. Revise unclear passages. Keep uncertain cases open. These judgments do not establish a numerical score or certification.
+
+- Use common words and active verbs. Give one idea per short sentence.
+- Explain each necessary technical term on first use. Drop unused acronyms. Use each term consistently.
+- Put steps in the order people perform them. Show what works, what fails and what to do next.
+- Separate facts, assumptions, decisions, risks and actions when they apply.
+- Cut praise and filler. Keep details needed for accuracy.
+- Preserve code, commands, interface names, exact definitions, standards and required legal text.
+
+## Match the format to the task
+
+| Surface | Order |
+| --- | --- |
+| README | Name, outcome, audience, problem, gain, first task, expected result, limits, help |
+| About | Task and gain in one sentence, then relevant topics in the topic field |
+| Guide | Goal, prerequisites, warning, numbered steps, success check, recovery |
+| Release notes | Version and date, user impact, breaking changes, required action, known limits |
+| Help or error | What happened, affected item, next action, success signal |
+| Contribution or issue form | Purpose, required evidence, steps, expected result, review path |
+| Decision or risk report | Facts, assumptions, decision, risks, owner and next action |
+
+Skip fields that do not apply. Keep dates, units, versions and product names consistent. Reserve tables for comparisons. Use code blocks for multiline commands.
+
 ## Verify a preview
 
 Check the generated text against the project. Use clear language and keep technical names and commands exact. RepoBrief rejects em dashes in reader-facing copy.
@@ -81,3 +114,5 @@ Check the generated text against the project. Use clear language and keep techni
 - Compare the README introduction with the About description.
 - Check the evidence for each suggested keyword and remove unsupported terms.
 - Keep private evidence and local paths out of the published files.
+
+Ask a new reader to explain the benefit, run the first task and show the result. Record where they stopped. Fix the first unclear step. Repeat the test. Keep review notes out of public copy.

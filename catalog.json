@@ -1,0 +1,128 @@
+{
+  "brief_PAGE": "# {name}\n\n{about}\n\n**Who it helps**\n\n{audience}\n\n## Why it matters\n\n{problem}\n\n{value}\n\n## Quick start\n\n{needs}\n\n{steps}\n\n**Expected result**\n\n{result}\n\n## Limits\n\n{limits}\n\n## Help\n\n{help}\n",
+  "discover_CODE": ".py .js .jsx .ts .tsx .go .rs .java .cs .rb .cpp .c",
+  "discover_GENERIC": "a an the for and or with from of to in on app project tasker tool tools service system manager helper main test tests example",
+  "discover_TECH": {
+    ".py": "python",
+    ".rs": "rust",
+    ".go": "go",
+    ".ts": "typescript",
+    ".js": "javascript",
+    ".java": "java",
+    ".rb": "ruby",
+    ".cs": "csharp"
+  },
+  "discover_FEATURES": {
+    "cli": "\\b(?:argparse|ArgumentParser|clap::|process\\.argv)\\b",
+    "csv": "\\b(?:import csv|csv\\.writer|csv\\.DictWriter)\\b",
+    "pdf": "\\b(?:pypdf|pdfplumber|pdfkit)\\b",
+    "sqlite": "\\bsqlite3\\b",
+    "markdown": "\\b(?:markdown_it|markdown2|marked\\.parse)\\b"
+  },
+  "outcomes_TASKS": {
+    "GitHub README": [
+      "generate|create;github readme;about;topics;keywords?",
+      "readme-generator:generate documentation github-topics:topics keyword-discovery:keywords technical-writing:writing markdown cli python"
+    ],
+    "Oracle Fusion Cloud": [
+      "oracle fusion;hcm;erp;rfps?|proposals?;advisor|advice",
+      "oracle-hcm:hcm oracle-erp:erp proposal-management:rfps? public-sector:government education payroll integration reporting security implementation"
+    ],
+    "approval controls": [
+      "approval;absent|missing|required;hold|block|withhold|held;release|manifest|awards?",
+      "human-in-the-loop:approval audit-trail:receipts? workflow-automation:runner governance:approvals? verification provenance xml json python"
+    ],
+    "Codex context": [
+      "codex;handoff|continuation;originals?|source;tokens?|compact|read|reads",
+      "context-management:handoff codex token-management:tokens? developer-tools:helpers? handoff prompts research linux windows python"
+    ],
+    "Oracle calendars": [
+      "oracle;calendars?;workbooks?;events?|shared-event;membership|assignment|validates",
+      "calendar-management:calendars? oracle excel workbook validation:validates scheduling:dates events bulk-operations:batch|bulk payroll python"
+    ],
+    "Codex instructions": [
+      "codex;audit|inspect;instructions|agents[.]md;clean|cleanup",
+      "configuration-audit:audit codex agents-md:agents[.]md skills cleanup:clean offline connectors git python"
+    ],
+    "YouTube transcripts": [
+      "youtube;transcripts?;captions?;collection|collect|download",
+      "youtube-captions:captions? youtube caption-extraction:collection batch-processing:batch source-links:links? resume verification captions python windows linux"
+    ],
+    "requirements review": [
+      "review requirements|requirements review;scope|boundaries;exclusions;approval",
+      "requirements-engineering:requirements? acceptance-criteria:acceptance traceability scope evidence validation review approval python"
+    ],
+    "document conversion": [
+      "pdf;docx|office;markdown;convert|converting|converter",
+      "pdf markdown docx xlsx pptx spreadsheets batch-processing:batch office"
+    ],
+    "solution design": [
+      "select|choose;simplest|least complex;solution;handoff|hand off;requirements?",
+      "requirements-engineering:requirements? solution-selection:select handoff traceability acceptance-criteria:acceptance decision-making:decisions? verification review python"
+    ],
+    "workflow design": [
+      "human workflow|user workflow;design;requirements;handoff",
+      "requirements-engineering:requirements? human-workflow:human.workflow handoff reconciliation validation verification planning delivery design"
+    ],
+    "clean code": [
+      "clean|refactor;code;docs|documentation;preserve behavior|preserving behavior;tests",
+      "refactoring:preserve.behavior code-quality:code documentation:docs testing:tests? python rust pytest unittest code-review:review"
+    ],
+    "project handoff": [
+      "workspace;resume|resuming;deliver|delivery;requirements?;without this chat|handoff",
+      "requirements:requirements? workspace project-planning:plan verification acceptance-criteria:acceptance recovery checkpointing:checkpoint implementation markdown python"
+    ],
+    "build quality": [
+      "build quality|quality checks;cleanup;audit;tests;code",
+      "code-quality:code test-automation:automated.tests audit cleanup documentation:docs tests verification scope python rust"
+    ],
+    "performance optimization": [
+      "speed|performance;workloads?;compare|benchmark;gains|improvements",
+      "benchmarking:workloads? performance:speed verification:verify quality-assurance:assertions? recovery testing:tests? debugging:debug optimization:optimize python"
+    ]
+  },
+  "outcomes_OPERATIONS": "guide tasker start_here mission skill method requirements project_instructions quick_start design verification workflow",
+  "outcomes_ACTIONS": {
+    "reconcile": "reconciliation",
+    "schedule": "scheduling",
+    "forecast": "forecasting",
+    "approve": "approval",
+    "track": "tracking",
+    "route": "routing",
+    "allocate": "allocation",
+    "recover": "recovery",
+    "prioritize": "prioritization",
+    "match": "matching",
+    "deduplicate": "deduplication",
+    "assign": "assignment",
+    "estimate": "estimation"
+  },
+  "outcomes_INTERNAL": "data file log json message record event row token request job task object config cache",
+  "capabilities_ACTIONS": {
+    "validation": "validate|check|lint|audit|evaluate|screen",
+    "conversion": "convert|transform|transcode|render",
+    "extraction": "extract|collect|scrape",
+    "comparison": "compare|diff|reconcile",
+    "import": "import|ingest|load",
+    "export": "export|emit|save",
+    "deduplication": "deduplicate|dedup"
+  },
+  "capabilities_FORMATS": {
+    "JSON": "\\b(?:serde_)?json(?:::|\\.)(?:parse|load[s]?|dump[s]?|from_(?:slice|str)|to_string)\\b",
+    "CSV": "\\bcsv(?:::|\\.)(?:DictReader|DictWriter|Reader(?:Builder)?|Writer|read|parse)\\b",
+    "PDF": "\\b(?:PdfReader|PdfWriter|pdfplumber\\.open|fitz\\.open|pymupdf\\.open)\\b",
+    "XML": "\\b(?:ElementTree|ET|xml)(?:\\.|::)(?:parse|fromstring|iterparse|load)\\b",
+    "Excel": "\\b(?:read_excel|to_excel|load_workbook|ExcelWriter)\\b"
+  },
+  "capabilities_OBJECTS": "event invoice order payment message transaction customer alert shipment ticket report transcript image document record row",
+  "capabilities_EXTRAS": {
+    "cli": "\\b(?:args_os|argparse|ArgumentParser|process\\.argv|clap::Parser)\\b",
+    "ndjson": "\\b(?:Format::Ndjson|ndjson\\.(?:load|dump)|jsonlines\\.open)\\b",
+    "cloudevents": "\\b(?:Format::CloudEvents|CloudEvent\\s*\\(|cloudevents\\.http)\\b",
+    "json-schema": "json-schema\\.org/|\\bjsonschema\\.validate\\b",
+    "linux": "\\bSYS_openat2\\b|/proc/self/|target_os\\s*=\\s*[\\\"']linux",
+    "integrity": "\\bsha256\\s*\\(|\\bSha256::digest",
+    "verify": "\\b(?:fn|def|function)\\s+verify\\w*\\s*\\(",
+    "outcome": "\\b(?:Status::(?:Valid|Invalid)|rejected_records|invalid_rows|failed_rules)\\b"
+  }
+}
