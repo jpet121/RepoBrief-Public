@@ -2,13 +2,13 @@
 
 Use Python 3.10 or later. Generate a GitHub README, About description and topics from verified facts. Run the Python CLI to find keywords in code and documentation. Review the Markdown before publishing.
 
-Keep paths, facts, overrides and previews private. Work outside the source folder. Get owner approval before publishing to GitHub.
+For a single file, draft only from visible evidence. Keep paths, facts, overrides and previews private. Work outside the source folder. Get owner approval before publishing to GitHub.
 
 ## Discover keywords
 
 1. Inventory reader-facing files and messages. Exclude vendor files. Locate the source of generated text.
 2. Test the first task safely. Record the input, result, limits and untested claims.
-3. Copy [brief.json](../examples/repobrief/brief.json) to `project.json`. Replace the sample facts. Remove `keyword` and `topics`.
+3. Copy [brief.json](../examples/ai-readable-copies/brief.json) to `project.json`. Replace the sample facts. Remove `keyword` and `topics`.
 4. Write one benefit sentence. Use `{keyword}` once in `about`.
 5. Create a fresh preview outside the repository.
 
@@ -89,7 +89,7 @@ Aim for about 80% ASD-STE100 style. Use 75% as the minimum editorial target. Rea
 
 | Surface | Order |
 | --- | --- |
-| README | Name, outcome, audience, problem, gain, first task, expected result, limits, help |
+| README | Name, About, What it does, Quick start, Example, Limitations |
 | About | Task and gain in one sentence, then relevant topics in the topic field |
 | Guide | Goal, prerequisites, warning, numbered steps, success check, recovery |
 | Release notes | Version and date, user impact, breaking changes, required action, known limits |
@@ -108,7 +108,7 @@ Prepare a **separate source copy** for every GitHub publication. Preserve the wo
 
 1. Use the Git root. RepoBrief copies current contents of tracked files. Review untracked files separately. For plain folders, include only public material.
 2. Generate a fresh preview with `--repo`. Replace older previews to include permissions. Inspect paths, destinations, SHA-256 hashes, permissions and exclusions in `layout.json`. Exclusions can miss private files.
-3. Keep the README, license, configuration, entry points and runtime files at the root. Check ambiguous helpers and framework paths. RepoBrief moves supporting files into `docs/`, `tests/`, `scripts/` and `examples/`. Existing directories stay intact.
+3. Review the automatic moves in [the layout guide](LAYOUT.md). Check framework paths and required files.
 4. For custom moves, use `--moves moves.json` on both commands. Try `{"stress.py":"tests/stress.py","build.cmd":"build.cmd"}`. Resolve collisions and regenerate after changes.
 5. Verify and stage in a new folder. Repeat any `--manual` and `--moves` options.
 
@@ -116,5 +116,5 @@ Prepare a **separate source copy** for every GitHub publication. Preserve the wo
 python3 -B brief.py project.json --repo /path/to/project --check preview --stage ready
 ```
 
-6. Merge the reviewed README into `ready`. Staging preserves source bytes and executable permissions. Repair links, imports, package discovery, build paths, workflows and commands. Verify test counts. Run builds and tests on supported systems. Fix failures.
+6. Staging installs the verified README. Compare it with the original and restore required notices. Check links, imports, workflows and commands. Run builds and tests on supported systems. Verify test counts and fix failures.
 7. Inspect the tree and diff for secrets, diagnostics, caches, generated files, local paths and unrelated material. Put binaries in releases. Publish only approved files from `ready`. Check the remote tree.

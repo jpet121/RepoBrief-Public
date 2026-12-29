@@ -7,13 +7,13 @@
   "value": "RepoBrief shows which files support each suggestion and prepares a separate copy for review.",
   "needs": "Give your preferred LLM access to RepoBrief and select your project folder or file.",
   "steps": [
-    "Ask it to follow the [guide](../../docs/GUIDE.md), keep your project’s name and show how to get a first result.",
-    "Review its draft. With a complete folder, [run the preview on Microsoft Windows or Linux](../../docs/RUNNERS.md).",
+    "Ask it to follow the [guide](../../../docs/GUIDE.md), keep your project’s name and show how to get a first result.",
+    "Review its draft. With a complete folder, [run the preview on Microsoft Windows or Linux](../../../docs/RUNNERS.md).",
     "Check the proposed file moves before staging a separate copy."
   ],
-  "result": "See how the [large CSV example](../large-csv/README.md) explains how to export March’s orders from a full year of sales.",
+  "result": "See the [AI-Readable Copies example](../../../examples/ai-readable-copies/README.md) for a first PDF conversion on Windows or Debian Linux.",
   "limits": "One file supports a draft. The Windows and Linux runners in GitHub Actions test RepoBrief itself. Verify your project separately.",
-  "help": "Keep previews private. Follow the [review checklist](../../docs/REVIEW.md) before publishing.",
+  "help": "Keep previews private. Follow the [review checklist](../../../docs/REVIEW.md) before publishing.",
   "topics": [
     "github-readme",
     "readme-generator",

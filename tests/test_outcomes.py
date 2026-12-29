@@ -72,3 +72,14 @@ class OutcomeTests(unittest.TestCase):
         self.assertTrue(8 <= len(data["topics"]) <= 15)
         self.assertEqual(proof["topics"]["xlsx"], "TASKER.md:2")
         self.assertNotIn("ocr", data["topics"])
+
+    def test_conversion_summary_in_batch_guide(self):
+        self.task.write_text("Convert a batch of PDF, DOCX, XLSX and PPTX files.\n"
+                             "Use Windows or Debian.\nOpen Output/Conversion Summary.md.")
+        data, proof = self.scan()
+        self.assertEqual(data["keyword"], "document conversion")
+        self.assertEqual(proof["topics"]["linux"], "TASKER.md:2")
+        self.assertIn("TASKER.md:3", proof["signals"].values())
+        self.task.write_text("Open Output/Conversion Summary.md.")
+        with self.assertRaises(ValueError):
+            self.scan()

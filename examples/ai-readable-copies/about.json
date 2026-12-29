@@ -1,0 +1,13 @@
+{
+  "description": "Use local document conversion to turn PDFs and Office files into Markdown you can check against the originals before sharing with an AI assistant.",
+  "topics": [
+    "document-conversion",
+    "pdf",
+    "docx",
+    "xlsx",
+    "pptx",
+    "batch-processing",
+    "windows",
+    "linux"
+  ]
+}

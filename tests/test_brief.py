@@ -9,7 +9,7 @@ from brief import render
 from src.discover import enrich
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE = ROOT / "examples/repobrief"
+SAMPLE = ROOT / "tests/fixtures/repobrief"
 
 
 class TestBrief(unittest.TestCase):
@@ -27,7 +27,7 @@ class TestBrief(unittest.TestCase):
         self.assertEqual(metadata['topics'], facts['topics'])
 
     def test_examples(self):
-        for dest in (SAMPLE, ROOT / "examples/large-csv"):
+        for dest in (SAMPLE, ROOT / "examples/ai-readable-copies"):
             facts = json.loads((dest / "brief.json").read_text(encoding="utf8"))
             files = render(facts)
             for key, value in files.items():

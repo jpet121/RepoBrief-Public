@@ -1,5 +1,7 @@
 """Plan a public source tree and build it outside the working project."""
+import ast
 import hashlib
+from src.publication import rewrite, simplify
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -19,13 +21,15 @@ def destination(name):
     if "/" in name:
         return name
     lower = name.lower()
-    if re.fullmatch(r"(?:guide|testing|quickstart|review|assistant|usage|manual|faq|troubleshooting)\.(?:md|rst|txt)", lower):
+    if re.fullmatch(r"(?:guide|overview|architecture|installation|reference|tutorial|testing|quickstart|review|assistant|usage|manual|faq|troubleshooting)\.(?:md|rst|txt)", lower):
         return "docs/" + name
     if re.fullmatch(r"(?:test_.+|.+_test|tests?|.+\.(?:test|spec))\.(?:py|js|ts|tsx|jsx|mjs|rb)", lower):
         return "tests/" + name
     if re.fullmatch(r"(?:build|package|release|lint|verify)\.(?:sh|cmd|bat|ps1)", lower):
         return "scripts/" + name
     if re.fullmatch(r"(?:sample|example)(?:[-_].+)?\.(?:csv|tsv|json|xml|txt)", lower):
+        return "examples/" + name
+    if lower in {"brief.json", "about.json"}:
         return "examples/" + name
     return name
 
@@ -106,16 +110,20 @@ def plan(root, overrides=None):
         if src.resolve() != src or not src.is_file() or src.is_symlink():
             raise ValueError(f"Review missing or linked file {name}.")
         target = overrides.get(name, destination(name))
-        reserve_path(paths, target, destination_parts(name, target))
+        if name.casefold() == "readme.md" and name not in overrides:
+            target = "README.md"
         files[name] = target
     if not files or overrides.keys() - files.keys():
         raise ValueError("Check the source files and layout override names.")
-    return {"files": files, "excluded": excluded,
+    modules, changes = simplify(root, files, overrides)
+    for name, target in files.items():
+        reserve_path(paths, target, destination_parts(name, target))
+    return {"modules": modules, "rewritten": changes, "files": files, "excluded": excluded,
             "modes": {name: (root / name).stat().st_mode & 0o777 for name in files},
             "sha256": {name: digest(root / name) for name in files}}
 
 
-def stage(root, output, report):
+def stage(root, output, report, readme=None):
     root = root.resolve()
     if output.resolve().is_relative_to(root):
         raise ValueError("Stage outside the source folder.")
@@ -132,7 +140,22 @@ def stage(root, output, report):
                 raise ValueError(f"Source changed during staging: {name}")
             if src.stat().st_mode & 0o777 != report["modes"][name]:
                 raise ValueError(f"Permissions changed. Review {name} again.")
-            dest.chmod(report["modes"][name])
+            if name in report["rewritten"]:
+                data = dest.read_bytes()
+                data = rewrite(data, ast.parse(data.decode("utf-8")), report["modules"])
+                if hashlib.sha256(data).hexdigest() != report["rewritten"][name]:
+                    raise ValueError(f"Unexpected import changes in {name}.")
+                dest.write_bytes(data)
+            if target != "README.md" or readme is None:
+                dest.chmod(report["modes"][name])
+        if readme is not None:
+            for target, expected in report["generated"].items():
+                data = readme if target == "README.md" else b""
+                if hashlib.sha256(data).hexdigest() != expected:
+                    raise ValueError(f"Check generated {target}.")
+                dest = output / target
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(data)
     except BaseException:
         shutil.rmtree(output)
         raise

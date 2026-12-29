@@ -18,9 +18,9 @@ A single file is enough for a draft. For a verified preview, give an assistant w
 
 ## Example
 
-Your spreadsheet freezes when you open a year of orders. You only need March.
+[AI-Readable Copies](https://github.com/jpet121/AI-Readable-Copies) turns PDFs and Office files into local Markdown. What should a new user do with their first PDF?
 
-[See the large CSV example](examples/large-csv/README.md) for a walkthrough that filters the date column, exports March’s orders and checks the result.
+[Read the README RepoBrief generated](examples/ai-readable-copies/README.md) or [see the project facts behind it](examples/ai-readable-copies/brief.json). The example covers both launchers and shows where to check the conversion.
 
 ## Limitations
 
@@ -28,4 +28,4 @@ RepoBrief can’t infer a whole project from one file. Review suggested moves, p
 
 The [GitHub Actions workflow](.github/workflows/verify.yml) tests RepoBrief on a **Microsoft Windows runner** and an **Ubuntu Linux runner**. Your project needs its own tests.
 
-[Review a preview](docs/REVIEW.md) · [See what moves](docs/GUIDE.md#prepare-the-public-folder)
+[Review a preview](docs/REVIEW.md) · [See what moves](docs/LAYOUT.md)

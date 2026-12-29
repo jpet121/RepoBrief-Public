@@ -126,6 +126,7 @@ def generate(args):
         return render(facts), None
 
     from src.layout import plan
+    from src.publication import publication, readme_links
 
     moves = json.loads(args.moves.read_bytes()) if args.moves else None
     report = plan(args.repo, moves)
@@ -133,6 +134,8 @@ def generate(args):
         from src.discover import enrich
         facts, proof = enrich(facts, args.repo, report["files"])
     docs = render(facts)
+    docs["README.md"] = readme_links(docs["README.md"], report["files"], args.facts, args.repo)
+    publication(report, docs["README.md"].encode())
     docs["layout.json"] = json.dumps(report, indent=2) + "\n"
     if not args.manual:
         docs["keywords.json"] = json.dumps(proof, indent=2) + "\n"
@@ -150,8 +153,8 @@ def main():
             verify_preview(args.check, content)
             if args.stage:
                 from src.layout import stage
-                stage(args.repo, args.stage, report)
-                print("Staged", len(report["files"]), "files. Review paths, links and tests before publishing.")
+                stage(args.repo, args.stage, report, content["README.md"])
+                print("Staged the preview README and project. Review notices, links and tests before publishing.")
         else:
             print(*docs.values(), sep="\n")
     except FileExistsError:
