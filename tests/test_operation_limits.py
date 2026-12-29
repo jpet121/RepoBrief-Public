@@ -1,7 +1,7 @@
 import unittest
 from collections import defaultdict
 
-from outcomes import outcome
+from src.outcomes import outcome
 
 
 class OperationLimits(unittest.TestCase):

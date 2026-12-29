@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from brief import render
-from discover import enrich
+from src.discover import enrich
 
 
 class TestDiscovery(unittest.TestCase):
@@ -12,7 +12,7 @@ class TestDiscovery(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        self.facts = json.loads((Path(__file__).resolve().parents[1] / "brief.json").read_text())
+        self.facts = json.loads((Path(__file__).resolve().parents[1] / "examples/repobrief/brief.json").read_text())
         self.facts.update(name="Order Report", about="Compare {keyword} before shipping.")
         self.root.joinpath("main.py").write_text('print("Order reports")\nimport sqlite3\n')
 

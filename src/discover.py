@@ -4,7 +4,7 @@ import os, re
 from pathlib import Path
 from itertools import pairwise
 from collections import defaultdict, Counter
-from outcomes import C, outcome
+from src.outcomes import C, outcome
 
 
 FILE_TYPES = dict.fromkeys(C["discover_CODE"].split(), "code")
@@ -335,7 +335,7 @@ def keyword_slot(data):
 
 def planned_files(root, names):
     if names is None:
-        from layout import plan
+        from src.layout import plan
         names = plan(root)["files"]
     return [item for item in inventory(root) if item[1] in names]
 

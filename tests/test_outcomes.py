@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from discover import enrich
+from src.discover import enrich
 
 
 class OutcomeTests(unittest.TestCase):

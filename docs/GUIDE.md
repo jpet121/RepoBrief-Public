@@ -8,7 +8,7 @@ Keep paths, facts, overrides and previews private. Work outside the source folde
 
 1. Inventory reader-facing files and messages. Exclude vendor files. Locate the source of generated text.
 2. Test the first task safely. Record the input, result, limits and untested claims.
-3. Copy [brief.json](../brief.json) to `project.json`. Replace the sample facts. Remove `keyword` and `topics`.
+3. Copy [brief.json](../examples/repobrief/brief.json) to `project.json`. Replace the sample facts. Remove `keyword` and `topics`.
 4. Write one benefit sentence. Use `{keyword}` once in `about`.
 5. Create a fresh preview outside the repository.
 

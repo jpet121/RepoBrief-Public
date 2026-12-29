@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from layout import plan, stage
+from src.layout import plan, stage
 
 HERE = Path(__file__).resolve().parents[1]
 
@@ -93,7 +93,7 @@ class LayoutTests(unittest.TestCase):
     def test_cli(self):
         preview = self.base / "preview"
         shutil.copytree(HERE, self.root, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git"))
-        cmd = [sys.executable, "-B", HERE / "brief.py", HERE / "brief.json", "--repo", self.root]
+        cmd = [sys.executable, "-B", HERE / "brief.py", HERE / "examples/repobrief/brief.json", "--repo", self.root]
         subprocess.run(cmd + ["--out", preview], check=True)
         report = json.loads((preview / "layout.json").read_bytes())
         self.assertEqual(report["files"]["docs/GUIDE.md"], "docs/GUIDE.md")
