@@ -62,9 +62,29 @@ def read_lines(file):
     return raw.decode(errors="replace").splitlines()
 
 
+def python_lines(lines):
+    if not any("#" in line for line in lines):
+        return lines
+    import io
+    import tokenize
+
+    stream = io.StringIO("\n".join(lines))
+    try:
+        for token in tokenize.generate_tokens(stream.readline):
+            if token.type == tokenize.COMMENT:
+                number, column = token.start
+                lines[number - 1] = lines[number - 1][:column]
+    except (IndentationError, tokenize.TokenError):
+        return ()
+    return lines
+
+
 def rows(items):
     for kind, path, file in items:
-        for n, s in enumerate(read_lines(file), 1):
+        lines = read_lines(file)
+        if kind == "code" and file.suffix.lower() == ".py":
+            lines = python_lines(lines)
+        for n, s in enumerate(lines, 1):
             if (
                 not s.strip()
                 or kind == "code"
@@ -243,7 +263,7 @@ def fallback(title, g):
         )
         result = literal(dict.fromkeys(labels), g)
     if not result:
-        raise ValueError("No supported task. Set keyword and topics and omit --repo.")
+        raise ValueError("No supported task. Set keyword and topics. Add --manual for staging or omit --repo for a text preview.")
     tags = result.setdefault("related", {})
     first, last = result["primary"].lower().split()
     tags[first + "-" + last] = "primary phrase"
@@ -313,8 +333,15 @@ def keyword_slot(data):
     return slot
 
 
-def scan(root, name):
-    files = list(inventory(Path(root)))
+def planned_files(root, names):
+    if names is None:
+        from layout import plan
+        names = plan(root)["files"]
+    return [item for item in inventory(root) if item[1] in names]
+
+
+def scan(root, name, names=None):
+    files = planned_files(Path(root), names)
     g = defaultdict(list)
     g["guide"] = list(rows(f for f in files if f[0] == "guide"))
     report = outcome(g)
@@ -325,9 +352,9 @@ def scan(root, name):
     return report
 
 
-def enrich(data, root):
+def enrich(data, root, names=None):
     slot = keyword_slot(data)
-    report = scan(root, data["name"])
+    report = scan(root, data["name"], names)
     term = report["primary"]
     slug = term.lower().replace(" ", "-")
     tags = (

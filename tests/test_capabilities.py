@@ -12,7 +12,7 @@ class CapabilityTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        self.facts = json.loads(Path(__file__).with_name("brief.json").read_text())
+        self.facts = json.loads((Path(__file__).resolve().parents[1] / "brief.json").read_text())
         del self.facts["keyword"], self.facts["topics"]
         self.facts.update(name="Atlas", about="Review {keyword} before import.")
 
@@ -45,7 +45,7 @@ class CapabilityTests(unittest.TestCase):
             enrich(self.facts, self.root)
 
     def test_punctuation(self):
-        data = json.loads(Path(__file__).with_name("brief.json").read_text())
+        data = json.loads((Path(__file__).resolve().parents[1] / "brief.json").read_text())
         for token in ("\u2014", "&mdash;", "&#8212;"):
             for key in ("about", "problem", "name", "help"):
                 with self.assertRaisesRegex(ValueError, "em dash"):

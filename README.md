@@ -21,6 +21,7 @@ Python 3.10 or later. Run the commands from the RepoBrief folder.
 3. Remove `keyword` and `topics`. Put `{keyword}` once in the About sentence.
 4. Run `python3 -B brief.py project.json --repo /path/to/project --out preview`. Use your local project path.
 5. Check the evidence in `preview/keywords.json`. Confirm the suggested terms describe the same task.
+6. Review the file moves in `preview/layout.json`. Follow the [staging instructions](docs/GUIDE.md#prepare-the-public-folder) before publishing.
 
 **Expected result**
 
@@ -32,4 +33,4 @@ Review each keyword against the cited workflow or code. RepoBrief cannot measure
 
 ## Help
 
-Use a new folder for each preview. See the [guide](GUIDE.md) and [review checklist](GUIDE.md#verify-a-preview).
+Use a new folder for each preview. See the [guide](docs/GUIDE.md), [example](examples/rowcheck/README.md) and [review checklist](docs/REVIEW.md).

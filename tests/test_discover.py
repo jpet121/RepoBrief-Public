@@ -12,7 +12,7 @@ class TestDiscovery(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        self.facts = json.loads(Path(__file__).with_name("brief.json").read_text())
+        self.facts = json.loads((Path(__file__).resolve().parents[1] / "brief.json").read_text())
         self.facts.update(name="Order Report", about="Compare {keyword} before shipping.")
         self.root.joinpath("main.py").write_text('print("Order reports")\nimport sqlite3\n')
 
