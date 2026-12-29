@@ -2,7 +2,7 @@
 
 Run `python3 -B -m unittest -v` in the RepoBrief folder.
 
-- Check both saved examples. Keep RowCheck clearly marked as fictional.
+- Check both saved examples. Check that the large CSV example identifies the actual tool and shows the expected output.
 - Check that manual output preserves the selected phrase and topics.
 - Test unsupported terms, source changes, ranking, comments and test fixtures.
 - Verify one primary phrase, 3 to 5 natural supporting phrases and 8 to 15 evidence-backed topics. Explain any shortfall.
