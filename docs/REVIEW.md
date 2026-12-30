@@ -14,4 +14,9 @@
 
 ## Test RepoBrief itself
 
-From the RepoBrief folder run `python3 -B -m unittest discover -v` on Linux or `python -B -m unittest discover -v` on Windows. These tests cover RepoBrief. They cannot verify another project’s claims.
+GitHub’s ZIP omits the test suite. Clone the repository to run it. Check that the `tests` folder exists first.
+
+- Linux uses `python3 -B -m unittest discover -v`.
+- Windows uses `python -B -m unittest discover -v`.
+
+Confirm that tests actually ran. These checks cover RepoBrief. Verify each project’s claims separately.

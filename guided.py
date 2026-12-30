@@ -68,21 +68,26 @@ def folder(label, sample=False):
             value = browse()
             if value is None:
                 print("No folder picker available. Paste the folder path instead.")
-            if not value:
-                continue
         if not value:
             continue
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        try:
-            path = Path(value).expanduser().resolve()
-            if os.name == "posix" and not path.exists() and "\\ " in value:
-                path = Path(value.replace("\\ ", " ")).expanduser().resolve()
-            if path.is_dir() and path.parent != path:
-                return path
-        except (OSError, ValueError, RuntimeError):
-            pass
+        path = project_path(value)
+        if path is not None:
+            return path
         print("Choose an existing project folder, not a file or a drive root.")
+
+
+def project_path(value):
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        value = value[1:-1]
+    try:
+        path = Path(value).expanduser().resolve()
+        if os.name == "posix" and not path.exists() and "\\ " in value:
+            path = Path(value.replace("\\ ", " ")).expanduser().resolve()
+        if path.is_dir() and path.parent != path:
+            return path
+    except (OSError, ValueError, RuntimeError):
+        return None
+    return None
 
 
 def suggestions(root):
@@ -257,11 +262,12 @@ def preview(page):
 def review(page, root, files):
     while True:
         draft = preview(page)
-        print("\n--- README preview ---\n" + draft["README.md"].decode())
+        readme = draft["README.md"].decode()
+        print("\n--- README preview ---\n" + readme)
         print("Topics: " + ", ".join(page["topics"]))
-        review_copy(draft["README.md"].decode())
+        review_copy(readme)
         if files:
-            links = lost_links(root, files, draft["README.md"].decode())
+            links = lost_links(root, files, readme)
             if links:
                 print("Before replacing the README, repair links in " + ", ".join(links[:5]))
         print("Enter to save, or edit a number. Type /quit to cancel.")
@@ -269,23 +275,27 @@ def review(page, root, files):
         choice = ask("8 Benefit   9 More options (sample, docs, commands and launchers)")
         if not choice:
             return
-        if choice == "2":
-            page["about"], page["keyword"] = description(page["keyword"])
-        elif choice == "3":
-            page["topics"] = topics(page["topics"])
-        elif choice == "5":
-            page["steps"] = steps()
-        elif choice == "9":
-            extras(page, files)
-        elif choice in ("1", "4", "6", "7", "8"):
-            key = {"1": "name", "4": "needs", "6": "result", "7": "limits", "8": "value"}[choice]
-            replacement = field(key.capitalize(), page[key])
-            if key == "value" and replacement.casefold() == page.get("problem", "").casefold():
-                print("Keep the benefit distinct from the problem.")
-            else:
-                page[key] = replacement
+        edit_answer(choice, page, files)
+
+
+def edit_answer(choice, page, files):
+    if choice == "2":
+        page["about"], page["keyword"] = description(page["keyword"])
+    elif choice == "3":
+        page["topics"] = topics(page["topics"])
+    elif choice == "5":
+        page["steps"] = steps()
+    elif choice == "9":
+        extras(page, files)
+    elif choice in ("1", "4", "6", "7", "8"):
+        key = {"1": "name", "4": "needs", "6": "result", "7": "limits", "8": "value"}[choice]
+        replacement = field(key.capitalize(), page[key])
+        if key == "value" and replacement.casefold() == page.get("problem", "").casefold():
+            print("Keep the benefit distinct from the problem.")
         else:
-            print("Choose 1 to 9, or press Enter to save.")
+            page[key] = replacement
+    else:
+        print("Choose 1 to 9, or press Enter to save.")
 
 
 def save(root, page, sample):
@@ -293,23 +303,28 @@ def save(root, page, sample):
     stem = "RepoBrief sample" if sample else root.name[:64] + " - RepoBrief"
     content = preview(page)
     while True:
-        if not parent.is_relative_to(root) and not parent.is_relative_to(APP):
-            number = 1
-            while True:
-                target = parent / (stem if number == 1 else f"{stem} ({number})")
-                try:
-                    write_preview(target, content)
-                except FileExistsError:
-                    number += 1
-                    continue
-                except OSError as exc:
-                    print(f"Cannot save there ({exc}). Choose a writable folder.")
-                    break
+        if parent.is_relative_to(root) or parent.is_relative_to(APP):
+            print("Keep the preview outside the project and RepoBrief.")
+        else:
+            try:
+                target = write_new_folder(parent, stem, content)
+            except OSError as exc:
+                print(f"Cannot save there ({exc}). Choose a writable folder.")
+            else:
                 verify_preview(target, preview(page))
                 return target
-        else:
-            print("Keep the preview outside the project and RepoBrief.")
         parent = folder("Where should the preview folder go? Paste a path or type /browse")
+
+
+def write_new_folder(parent, stem, content):
+    number = 1
+    while True:
+        target = parent / (stem if number == 1 else f"{stem} ({number})")
+        try:
+            write_preview(target, content)
+            return target
+        except FileExistsError:
+            number += 1
 
 
 def main():

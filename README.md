@@ -10,10 +10,10 @@ Already have a README? RepoBrief saves each draft in a new folder beside your pr
 
 ## Quick start
 
-Extract the whole RepoBrief folder. You need Python 3.10 or later installed. No AI account, extra Python packages or configuration files are required.
+Install Python 3.10 or later. On GitHub, choose **Code → Download ZIP**. Extract the entire ZIP and open the folder containing both launchers. No AI account, extra Python packages or configuration files are required.
 
 - **Windows** · Double-click `Run.cmd`.
-- **Linux** · Choose **Run in Terminal** for `Run.sh` or run `sh Run.sh` from the project folder.
+- **Linux** · Choose **Run in Terminal** for `Run.sh` or run `sh Run.sh` from the folder containing `Run.sh`.
 
 ## Try the sample
 
@@ -36,7 +36,7 @@ RepoBrief checks the saved files against your answers. Test the instructions bef
 <details>
 <summary>Advanced command-line usage</summary>
 
-For a reproducible preview, run both lines for your platform from the RepoBrief folder. Use a new output folder each time. The command line writes `README.md` and `about.json`. The [project guide](docs/GUIDE.md) covers AI proposals with offline fallback and staging a separate copy.
+Run both commands from the RepoBrief folder. Choose an unused preview path and use it on both lines. The command line writes `README.md` and `about.json`. See the [project guide](docs/GUIDE.md) for offline fallback and staging.
 
 **Windows PowerShell**
 
