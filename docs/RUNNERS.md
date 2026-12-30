@@ -46,6 +46,10 @@ Find **Your project - RepoBrief** beside your project. The launcher prints the f
 - **README.md** contains the draft. Review the title, paths, warnings and instructions.
 - **GitHub.txt** contains the About description and topics for copying into GitHub.
 
-The launcher checks that both files match the draft. Test the instructions separately. Avoid entering secrets or private paths. Nothing is uploaded, staged or published.
+The launcher verifies every saved file. Keep the optional comparison report private. Test the instructions separately. Avoid entering secrets or private paths. Nothing is uploaded, staged or published.
 
 Offline suggestions use the local project files. Git checkouts need Git on PATH for discovery. If discovery is unavailable, enter your own wording and topics. Use the [advanced guide](GUIDE.md) for full facts, assisted proposals, keyword evidence, layout planning and staging.
+
+## Keep existing sections
+
+With a nonempty README.md, check omitted text and possible rewrites before saving. Enter **K**, then a listed section key or a line range with a title such as `9-10=Setup help`. Repeat to keep more. **U** removes the last selection. Check the preview for repeated instructions and broken Markdown. Keep the saved comparison in `retention.txt` private. See the [comparison guide](GUIDE.md#compare-and-keep-existing-documentation).

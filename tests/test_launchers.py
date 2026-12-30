@@ -31,6 +31,7 @@ class LauncherTests(unittest.TestCase):
         self.out = self.home / (self.target.name + " - RepoBrief")
 
     def launch(self, *answers):
+        original = (self.target / "README.md").read_bytes()
         if os.name == "nt":
             cmd = [os.environ["COMSPEC"], "/d", "/c", "Run.cmd"]
             cwd = self.app
@@ -46,7 +47,7 @@ class LauncherTests(unittest.TestCase):
         text = (result.stdout + result.stderr).decode(errors="replace")
         self.assertEqual(result.returncode, 0, text)
         self.assertNotIn("Traceback", text)
-        self.assertEqual((self.target / "README.md").read_text(), "# Keep me")
+        self.assertEqual((self.target / "README.md").read_bytes(), original)
         return text
 
     def test_sample_and_repeat(self):
@@ -77,6 +78,17 @@ class LauncherTests(unittest.TestCase):
         self.assertIn("existing project folder", message)
         self.assertIn("No clear suggestion", message)
         self.assertIn("reports, file-tools", (self.out / "GitHub.txt").read_text())
+
+    def test_keep_and_undo(self):
+        (self.target / "README.md").write_text("# Tool\n## Options\nKeep this.\n")
+        message = self.launch(str(self.target), "Reports", "Read a report.", "report", "reports",
+                              "Review the totals.", "A file", "Open it.", "", "A table", "",
+                              "k", "options", "u", "k", "3-3=Settings", "")
+        self.assertIn("Omitted", message)
+        self.assertIn("Retained", (self.out / "retention.txt").read_text(encoding="utf-8"))
+        page = (self.out / "README.md").read_text(encoding="utf-8")
+        self.assertIn("<summary>Settings</summary>", page)
+        self.assertNotIn("## Options", page)
 
     def test_cancel_review(self):
         self.launch(str(self.target), "Reports", "Read a report.", "report", "reports",

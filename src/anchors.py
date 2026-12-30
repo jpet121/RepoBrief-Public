@@ -1,4 +1,5 @@
-"""Detect local Markdown links that replacing the root README would break."""
+"""Preserve README sections cited by other Markdown files and check staged links."""
+from dataclasses import dataclass
 import posixpath
 import re
 from urllib.parse import unquote
@@ -6,20 +7,44 @@ from urllib.parse import unquote
 from src.publication import markdown_prose
 
 
-def anchors(text):
-    result = set()
+@dataclass
+class Section:
+    key: str
+    level: int
+    start: int
+    body: int
+    end: int
+
+
+def sections(text):
+    # Masked code retains character offsets but can hide line breaks.
     prose = markdown_prose(text)
-    for title in re.findall(r"^ {0,3}#{1,6}[ \t]+(.+)$", prose, re.M):
-        title = re.sub(r"[ \t]+#+\s*$", "", title).strip()
+    found, stack = {}, []
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        start = offset
+        offset += len(line)
+        match = re.match(r" {0,3}(#{1,6})[ \t]+(.+)", line)
+        if not match or not prose.startswith("#", start + match.start(1)):
+            continue
+        level = len(match[1])
+        while stack and stack[-1].level >= level:
+            stack.pop().end = start
+        title = re.sub(r"[ \t]+#+\s*$", "", match[2]).strip()
         base = re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
         key = base
         i = 0
-        while key in result:
+        while key in found:
             i += 1
             key = f"{base}-{i}"
-        result.add(key)
-    result.update(re.findall(r"""<a\s+(?:id|name)=["']([^"']+)["']""", prose, re.I))
-    return result
+        found[key] = Section(key, level, start, offset, len(text))
+        stack.append(found[key])
+    return found
+
+
+def anchors(text):
+    return set(sections(text)) | set(re.findall(
+        r"""<a\s+(?:id|name)=["']([^"']+)["']""", markdown_prose(text), re.I))
 
 
 def targets_root(source, link):
@@ -29,15 +54,14 @@ def targets_root(source, link):
     return posixpath.normpath(path).casefold() == "readme.md"
 
 
-def lost_links(root, files, generated):
-    old = next((n for n in files if n.casefold() == "readme.md"), None)
-    if not old:
-        return []
-    original = (root / old).read_text(encoding="utf-8", errors="replace")
-    lost = anchors(original) - anchors(generated)
-    issues = []
+LINK = re.compile(
+    r"""(?:\]\(\s*<?|^ {0,3}\[[^\]\n]+\]:[ \t]*<?|<a\s+[^>]*?href\s*=\s*["'])"""
+    r"""([^\s<>#()'"]*readme\.md)#([^\s<>()'"]+)""", re.I | re.M)
+
+
+def incoming(root, files):
     for name, dest in files.items():
-        if name == old or not name.lower().endswith((".md", ".markdown")):
+        if name.casefold() == "readme.md" or not name.lower().endswith((".md", ".markdown", ".mdx", ".html", ".htm")):
             continue
         path = root / name
         if path.stat().st_size > 1_000_000:
@@ -46,11 +70,57 @@ def lost_links(root, files, generated):
         if "readme.md#" not in text.lower():
             continue
         prose = markdown_prose(text)
-        for match in re.finditer(r"\]\(<?([^\s<>#()]*readme\.md)#([^\s<>()]+)", prose, re.I):
+        for match in LINK.finditer(prose):
             link, fragment = map(unquote, match.groups())
-            if not targets_root(name, link):
-                continue
-            if fragment in lost or not targets_root(dest, link):
+            if targets_root(name, link):
                 line = text.count("\n", 0, match.start()) + 1
-                issues.append(f"{name}:{line} #{fragment}")
-    return issues
+                yield fragment, f"{name}:{line} #{fragment}", targets_root(dest, link)
+
+
+def original_readme(root, files):
+    old = next((n for n in files if n.casefold() == "readme.md"), None)
+    return (root / old).read_text(encoding="utf-8", errors="replace") if old else ""
+
+
+def preserve_sections(root, files, generated, selected=()):
+    original = original_readme(root, files)
+    if not original:
+        return generated
+    wanted = {key for key, _, _ in incoming(root, files)}
+    if not wanted:
+        return generated
+    existing = sections(generated)
+    original_sections = sections(original)
+    explicit = set(selected)
+    additions = {}
+    covered = 0
+    for key, section in original_sections.items():
+        if key in explicit:
+            covered = max(covered, section.end)
+            continue
+        if key not in wanted or section.start < covered:
+            continue
+        covered = section.end
+        target = existing.get(key)
+        if target:
+            block = original[section.body:section.end].strip("\n")
+            if not block or block in generated[target.body:target.end]:
+                continue
+            position = target.end
+        else:
+            block = original[section.start:section.end].strip("\n")
+            position = len(generated)
+        additions.setdefault(position, []).append(block)
+    for position in sorted(additions, reverse=True):
+        prefix = generated[:position].rstrip("\n")
+        tail = generated[position:]
+        generated = prefix + "\n\n" + "\n\n".join(additions[position]) + ("\n\n" if tail else "\n") + tail
+    return generated
+
+
+def lost_links(root, files, generated):
+    original = original_readme(root, files)
+    if not original:
+        return []
+    lost = anchors(original) - anchors(generated)
+    return [location for key, location, valid in incoming(root, files) if key in lost or not valid]

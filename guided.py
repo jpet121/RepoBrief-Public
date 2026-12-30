@@ -11,7 +11,8 @@ APP = Path(__file__).resolve().parent
 # The launchers use isolated Python. Only the installed application supplies imports.
 sys.path.insert(0, str(APP))
 
-from src.anchors import lost_links
+from src.retention import REPORT, advanced, report
+from src.anchors import original_readme, lost_links, preserve_sections
 from src.cli import read_json, render, validate_about, validate_topics, verify_preview, write_preview
 from src.discover import enrich
 from src.layout import plan
@@ -87,7 +88,6 @@ def project_path(value):
             return path
     except (OSError, ValueError, RuntimeError):
         return None
-    return None
 
 
 def suggestions(root):
@@ -197,6 +197,18 @@ DOCS = {
 }
 
 
+def edit_audience(page):
+    audience = optional("Who is this for? (blank removes both lines)")
+    if audience:
+        problem = field("What problem does it solve?")
+        while problem.casefold() == page["value"].casefold():
+            problem = field("Describe the problem without repeating the benefit.")
+        page.update(audience=audience, problem=problem)
+    else:
+        page.pop("audience", None)
+        page.pop("problem", None)
+
+
 def extras(page, files):
     setup = page["launcher"]
     print("Optional details. Press Enter to return to your draft.")
@@ -220,15 +232,7 @@ def extras(page, files):
         else:
             print("The steps appear under Quick start for this project.")
     elif choice == "6":
-        audience = optional("Who is this for? (blank removes both lines)")
-        if audience:
-            problem = field("What problem does it solve?")
-            while problem.casefold() == page["value"].casefold():
-                problem = field("Describe the problem without repeating the benefit.")
-            page.update(audience=audience, problem=problem)
-        else:
-            page.pop("audience", None)
-            page.pop("problem", None)
+        edit_audience(page)
     elif choice:
         print("Choose 1 to 6 next time.")
 
@@ -252,16 +256,24 @@ def collect(root, suggested, files):
     return page
 
 
-def preview(page):
+def preview(page, root=None, files=None, keep=()):
     docs = render(page)
+    source = original_readme(root, files) if files else ""
+    docs["README.md"] = advanced(source, docs["README.md"], keep)
+    if files:
+        docs["README.md"] = preserve_sections(root, files, docs["README.md"], keep)
     about = json.loads(docs["about.json"])
     copy = "GitHub About\n" + about["description"] + "\n\nTopics\n" + ", ".join(about["topics"]) + "\n"
-    return {"README.md": docs["README.md"].encode(), "GitHub.txt": copy.encode()}
+    content = {"README.md": docs["README.md"].encode(), "GitHub.txt": copy.encode()}
+    if source:
+        content[REPORT] = report(source, docs["README.md"]).encode()
+    return content
 
 
 def review(page, root, files):
+    keep = []
     while True:
-        draft = preview(page)
+        draft = preview(page, root, files, keep)
         readme = draft["README.md"].decode()
         print("\n--- README preview ---\n" + readme)
         print("Topics: " + ", ".join(page["topics"]))
@@ -270,12 +282,29 @@ def review(page, root, files):
             links = lost_links(root, files, readme)
             if links:
                 print("Before replacing the README, repair links in " + ", ".join(links[:5]))
+        if REPORT in draft:
+            print(draft[REPORT].decode())
+            print("K Keep a section or lines in a collapsible block. U Undo last selection.")
+            if keep:
+                print("Selected:", ", ".join(keep))
         print("Enter to save, or edit a number. Type /quit to cancel.")
         print("1 Name   2 About   3 Topics   4 Requirements   5 Steps   6 Result   7 Limits")
         choice = ask("8 Benefit   9 More options (sample, docs, commands and launchers)")
         if not choice:
-            return
-        edit_answer(choice, page, files)
+            return draft
+        if REPORT in draft and choice.lower() == "k":
+            spec = ask("Section key or first-last=Title (example 9-10=Setup)")
+            try:
+                advanced(original_readme(root, files), "", [*keep, spec])
+            except ValueError as exc:
+                print(exc)
+            else:
+                keep.append(spec)
+        elif REPORT in draft and choice.lower() == "u":
+            if keep:
+                keep.pop()
+        else:
+            edit_answer(choice, page, files)
 
 
 def edit_answer(choice, page, files):
@@ -287,8 +316,7 @@ def edit_answer(choice, page, files):
         page["steps"] = steps()
     elif choice == "9":
         extras(page, files)
-    elif choice in ("1", "4", "6", "7", "8"):
-        key = {"1": "name", "4": "needs", "6": "result", "7": "limits", "8": "value"}[choice]
+    elif key := {"1": "name", "4": "needs", "6": "result", "7": "limits", "8": "value"}.get(choice):
         replacement = field(key.capitalize(), page[key])
         if key == "value" and replacement.casefold() == page.get("problem", "").casefold():
             print("Keep the benefit distinct from the problem.")
@@ -298,10 +326,10 @@ def edit_answer(choice, page, files):
         print("Choose 1 to 9, or press Enter to save.")
 
 
-def save(root, page, sample):
+def save(root, page, sample, content=None):
     parent = root.parent
     stem = "RepoBrief sample" if sample else root.name[:64] + " - RepoBrief"
-    content = preview(page)
+    content = content or preview(page)
     while True:
         if parent.is_relative_to(root) or parent.is_relative_to(APP):
             print("Keep the preview outside the project and RepoBrief.")
@@ -311,7 +339,7 @@ def save(root, page, sample):
             except OSError as exc:
                 print(f"Cannot save there ({exc}). Choose a writable folder.")
             else:
-                verify_preview(target, preview(page))
+                verify_preview(target, content)
                 return target
         parent = folder("Where should the preview folder go? Paste a path or type /browse")
 
@@ -333,6 +361,7 @@ def main():
     print("Paste a project folder, type /browse to choose one, or press Enter for a sample.")
     root = folder("Project folder", sample=True)
     sample = root is None
+    draft = None
     if sample:
         root = APP
         page = read_json(APP / "examples/ai-readable-copies/brief.json")
@@ -340,8 +369,8 @@ def main():
     else:
         suggested, files = suggestions(root)
         page = collect(root, suggested, files)
-        review(page, root, files)
-    path = save(root, page, sample)
+        draft = review(page, root, files)
+    path = save(root, page, sample, draft)
     print("\nReady. Open README.md for the draft and GitHub.txt for the description and topics.")
     print(path)
     if sys.stdin.isatty() and input("Open the folder now? [Y/n] ").strip().lower() in ("", "y", "yes"):

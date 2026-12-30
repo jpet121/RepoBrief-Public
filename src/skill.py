@@ -5,18 +5,7 @@ from src.citations import review
 from src.discover import read_lines
 
 
-def apply_skill(path, root, files, data):
-    if path.resolve().is_relative_to(root.resolve()):
-        raise ValueError("Keep the skill proposal outside the project.")
-    if not path.is_file():
-        raise ValueError("No proposal file. Check --skill or generate one outside the project.")
-    if path.stat().st_size > 65536:
-        raise ValueError("Keep the proposal within 64 KiB.")
-    proposal = json.loads(path.read_bytes())
-    if not isinstance(proposal, dict) or set(proposal) - {"rationale"} != {"keyword", "about", "topics", "evidence"}:
-        raise ValueError("Expected keyword, about, topics and evidence.")
-    json.dumps(proposal, ensure_ascii=False).encode("utf-8")
-    evidence = proposal.pop("evidence")
+def _citations(root, files, evidence):
     if not isinstance(evidence, list) or len(evidence) != 2:
         raise ValueError("Supply two citations.")
     citations = {}
@@ -32,11 +21,30 @@ def apply_skill(path, root, files, data):
                 or lines[number - 1].strip() != quote.strip()):
             raise ValueError(f"Check the exact quote and line number for {name}.")
         citations[name] = f"{name}:{number}"
+    return citations.values()
+
+
+def apply_skill(path, root, files, data):
+    if path.resolve().is_relative_to(root.resolve()):
+        raise ValueError("Keep the skill proposal outside the project.")
+    if not path.is_file():
+        raise ValueError("No proposal file. Check --skill or generate one outside the project.")
+    if path.stat().st_size > 65536:
+        raise ValueError("Keep the proposal within 64 KiB.")
+    proposal = json.loads(path.read_bytes())
+    if not isinstance(proposal, dict) or set(proposal) - {"rationale"} != {"keyword", "about", "topics", "evidence"}:
+        raise ValueError("Expected keyword, about, topics and evidence.")
+    json.dumps(proposal, ensure_ascii=False).encode("utf-8")
+    evidence = proposal.pop("evidence")
+    first, second = _citations(root, files, evidence)
     rationale = proposal.pop("rationale", None)
     if isinstance(proposal["keyword"], str):
         proposal["keyword"] = proposal["keyword"].strip(" \t")
     indirect = review(proposal["keyword"], evidence, rationale)
-    first, second = citations.values()
+    from src.workflow import root_workflow
+    workflow = root_workflow(root, files, read_lines)
+    if workflow and evidence[0]["path"] != "SKILL.md":
+        raise ValueError("Cite the root SKILL.md workflow before describing supporting tools.")
     if not isinstance(data, dict):
         raise ValueError("Expected a facts object.")
     return data | proposal, {

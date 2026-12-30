@@ -23,15 +23,18 @@ Press **Enter** at the project prompt. Open **RepoBrief sample** beside the app 
 
 1. Paste your project folder path or type `/browse` to choose one.
 2. Describe the project, review the suggested topics and explain the first task a new user can try.
-3. Review the draft. Enter a number to edit an answer or choose **9** to add optional details. Press **Enter** to save.
+3. Enter a number to revise an answer or choose **9** for optional details.
+4. If a README exists, check the comparison for missing instructions. Type **K** to keep a section or line range in a collapsible block. Use **U** to undo the last selection.
+5. Press **Enter** to save the draft.
 
 ## What you get
 
-Open the new folder beside your project. Read `README.md` and copy the About description and topics from `GitHub.txt` into GitHub.
+Open the new folder beside your project. Keep `retention.txt` private if present. It can contain sensitive text from the original.
+Review `README.md` and copy the About description and topics from `GitHub.txt` into GitHub.
 
 ## Limitations
 
-RepoBrief checks the saved files against your answers. Test the instructions before sharing them. Nothing is uploaded or published.
+RepoBrief checks the saved files against your answers. Test the instructions before sharing them. RepoBrief never uploads or publishes your files.
 
 <details>
 <summary>Advanced command-line usage</summary>

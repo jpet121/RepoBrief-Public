@@ -3,6 +3,8 @@ import re
 import sys
 from html import unescape
 
+from src.guidance import sentences
+
 TITLES = {
     "overview": "What it does",
     "start": "Quick start",
@@ -49,18 +51,37 @@ def command_blocks(blocks):
         yield f"**{label}**\n\n{fence}{language}\n{body}\n{fence}"
 
 
+def opening(page):
+    """Leave the metadata alone. Drop a prompt only when a step repeats it."""
+    text = page["about"]
+    lead = re.fullmatch(r"Enter (?:a|an|your) ([a-z]+) to (run|start|open|create|compare|check|view|generate) (.+)", text)
+    if lead:
+        prompt = rf"Enter (?:a|an|your) (?:[\w-]+ )?{lead[1]}\b"
+        if any(re.match(prompt, step) for step in page["steps"]):
+            return lead[2].capitalize() + " " + lead[3]
+    return text
+
+
 def overview(page, features):
-    """Drop exact repeats only. Different numbers, paths and case can matter."""
+    """Remove repeated sentences without discarding qualifiers or code."""
     seen = set()
 
     def unique(text):
-        key = " ".join(text.split()).rstrip(".")
-        if key in seen:
-            return ""
-        seen.add(key)
-        return text
+        parts = list(sentences(text))
+        keys = [" ".join(s.split()).rstrip(".") for s in parts]
+        fresh = [s for s, key in zip(parts, keys) if key not in seen]
+        seen.update(keys)
+        # A repeated sentence after a condition can have a different scope.
+        if fresh and fresh != parts[-len(fresh):]:
+            return text
+        if len(fresh) < len(parts) and any(
+                s.startswith(("It ", "This ", "Then ", "Otherwise ", "They ", "These "))
+                for s in fresh):
+            return text
+        return " ".join(fresh) if len(fresh) < len(parts) else text
 
     unique(page["about"])
+    unique(opening(page))
     parts = []
     if "value" in page:
         parts.append(unique(page["value"]))
@@ -69,6 +90,44 @@ def overview(page, features):
     bullets = [f"- {item}" for item in features if unique(item)]
     parts.append("\n".join(bullets))
     return "\n\n".join(filter(None, parts))
+
+
+SYSTEM = re.compile(r"On (Windows|Linux|macOS|Ubuntu|Debian|FreeBSD|Android|iOS), (.+)")
+
+
+def platform_choices(steps):
+    """Only split explicit leading alternatives. Attach follow-up sentences to their OS."""
+    choices = {}
+    for sentence in sentences(steps[0]):
+        match = SYSTEM.fullmatch(sentence)
+        if match:
+            system, action = match.groups()
+            if system in choices:
+                return "", steps
+            choices[system] = [action]
+        elif choices:
+            choices[system].append(sentence)
+        else:
+            return "", steps
+    if len(choices) < 2:
+        return "", steps
+    bullets = []
+    for system, parts in choices.items():
+        action = " ".join(parts)
+        if re.match(r"(run|open|choose|double-click|install|use|click|select|start) ", action):
+            action = action[0].upper() + action[1:]
+        bullets.append(f"- **{system}** - {action}")
+    return "\n".join(bullets), steps[1:]
+
+
+def help_title(text, default):
+    trouble = re.search(r"\b(?:try again|retry|fails?|failed|errors?|cannot|troubleshoot\w*|doesn't work)\b", text, re.I)
+    needs = re.search(r"\b(?:requires?|required|needs?|must|prerequisites?|requirements?)\b", text, re.I)
+    if trouble and needs:
+        return "Requirements and troubleshooting"
+    if trouble:
+        return "Troubleshooting"
+    return "Requirements" if needs else default
 
 
 def numbered_steps(steps):
@@ -133,19 +192,21 @@ def compose(page, options):
     defaults = TITLES
     if "launcher" in options:
         defaults = TITLES | {"result": "What you get", "help": "Documentation"}
+    defaults = defaults | {"help": help_title(page.get("help", ""), defaults["help"])}
     titles = defaults | {key: clean("headings." + key, value) for key, value in titles.items()}
     features = entries("features", options["features"]) if "features" in options else []
     intro = overview(page, features)
-    steps = numbered_steps(page["steps"])
+    choices, remaining = platform_choices(page["steps"])
+    steps = "\n\n".join(filter(None, (choices, numbered_steps(remaining))))
     if "launcher" in options:
         sections = launcher_sections(options, page, titles, intro, steps)
-        return "\n\n".join(["# " + page["name"], page["about"], *sections]) + "\n"
+        return "\n\n".join(["# " + page["name"], opening(page), *sections]) + "\n"
     start = [page["needs"], steps]
     if "commands" in options:
         start.extend(command_blocks(options["commands"]))
     sections = [("overview", intro), ("start", "\n\n".join(start)),
                 ("result", page["result"]), ("limits", page["limits"]), ("help", page.get("help"))]
-    parts = ["# " + page["name"], page["about"]]
+    parts = ["# " + page["name"], opening(page)]
     parts.extend(f"## {titles[key]}\n\n{text}" for key, text in sections if text)
     return "\n\n".join(parts) + "\n"
 

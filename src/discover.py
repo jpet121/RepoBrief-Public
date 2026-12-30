@@ -387,6 +387,10 @@ def scan(root, name, names=None):
     if names is None:
         from src.layout import plan
         names = plan(root)["files"]
+    from src.workflow import root_workflow
+    workflow = root_workflow(root, names, read_lines)
+    if workflow:
+        return workflow
     files = [item for item in inventory(root) if item[1] in names]
     g = defaultdict(list)
     g["guide"] = list(rows(f for f in files if f[0] == "guide"))

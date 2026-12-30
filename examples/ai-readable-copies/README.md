@@ -10,7 +10,7 @@ If you work with financial reports, compare the figures with the original first.
 
 ## Quick start
 
-Extract [AI-Readable Copies](https://github.com/jpet121/AI-Readable-Copies) to a short local path outside synced folders. Keep the `.tasker` folder. Follow the [setup guide](https://github.com/jpet121/AI-Readable-Copies/blob/main/.tasker/docs/SETUP.md) for Python 3.12, LibreOffice and the local models.
+Extract AI-Readable Copies to a short local path outside synced folders. Keep the `.tasker` folder. Follow `.tasker/docs/SETUP.md` for Python 3.12, LibreOffice and the local models.
 
 1. Open `Convert.cmd` on Windows or run `./Convert.sh` on Debian Linux. The first run creates `Input` and `Output`.
 2. For a first test, pick a PDF with a labeled table and a total. Close the PDF, place a copy directly in `Input` and run the same launcher again.
@@ -26,4 +26,4 @@ English OCR can miss text in scans. Check chart labels, table columns and sensit
 
 ## Next steps
 
-Keep the entire export folder. See the [batch guide](https://github.com/jpet121/AI-Readable-Copies/blob/main/START_HERE.md) for updates and recovery. [MIT license](https://github.com/jpet121/AI-Readable-Copies/blob/main/LICENSE)
+Keep the entire export folder. See `START_HERE.md` for updates and recovery. The MIT license is in `LICENSE`.

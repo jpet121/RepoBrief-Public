@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-from src.anchors import lost_links
+from src.anchors import lost_links, preserve_sections
 from src.cli import render
 from src.readme import review_copy
 
@@ -75,6 +75,36 @@ class Drafts(unittest.TestCase):
             files["guide.md"] = "docs/guide.md"
             self.assertEqual(len(lost_links(root, files, "## Start here")), 1)
 
+    def test_retain_linked_subtree_in_both_previews(self):
+        import guided
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            block = "## Review\n\nKeep me.\n\n### Details\n\n```sh\n## Example\n```\n"
+            (root / "README.md").write_text("# App\n" + block + "## Other\nPrivate draft")
+            (root / "guide.md").write_text("[Go](README.md#review) [child](README.md#details) "
+                                           "[again](README.md#review) `[fake](README.md#other)`")
+            files = {"README.md": "README.md", "guide.md": "guide.md"}
+            for text in (guided.preview(FULL, root, files)["README.md"].decode(),
+                         preserve_sections(root, files, "# App\n\n## Review\nNew text.\n")):
+                self.assertEqual(text.count("## Review"), 1)
+                self.assertEqual(text.count("Keep me."), 1)
+                self.assertIn("### Details\n\n```sh\n## Example\n```", text)
+                self.assertNotIn("Private draft", text)
+                self.assertEqual(preserve_sections(root, files, text), text)
+                self.assertFalse(lost_links(root, files, text))
+
+    def test_reference_and_html_targets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "README.md").write_text("## One\nFirst\n## Two\nSecond\n## Other\n")
+            (root / "ref.md").write_text("[link][id]\n\n[id]: <README.md#one>\n")
+            (root / "help.html").write_text('<a href="./README.md#two">Go</a>')
+            files = {p.name: p.name for p in root.iterdir()}
+            text = preserve_sections(root, files, "# App\n")
+            self.assertIn("First", text)
+            self.assertIn("Second", text)
+            self.assertNotIn("Other", text)
+
     def test_check_before_staging(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
@@ -84,16 +114,17 @@ class Drafts(unittest.TestCase):
             (root / "README.md").write_text("## First run")
             facts = home / "input.json"
             args = [sys.executable, "-B", ROOT / "brief.py", facts, "--repo", root, "--manual"]
-            for name, change, code in [("old", {}, 2), ("new", {"headings": {"start": "First run"}}, 0)]:
+            for name, change in [("old", {}), ("new", {"headings": {"start": "First run"}})]:
                 facts.write_text(json.dumps(FULL | change))
                 preview = home / name
                 proc = subprocess.run(args + ["--out", preview], capture_output=True, text=True)
                 self.assertEqual(proc.returncode, 0, proc.stderr)
-                self.assertEqual("#first-run" in proc.stderr, bool(code))
-                proc = subprocess.run(args + ["--check", preview, "--stage", home / "ready"],
+                self.assertNotIn("#first-run", proc.stderr)
+                self.assertEqual((preview / "README.md").read_text().count("## First run"), 1)
+                proc = subprocess.run(args + ["--check", preview, "--stage", home / ("ready-" + name)],
                                       capture_output=True, text=True)
-                self.assertEqual(proc.returncode, code, proc.stderr)
-                self.assertEqual((home / "ready").exists(), not code)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertTrue((home / ("ready-" + name)).exists())
                 self.assertEqual((root / "README.md").read_text(), "## First run")
 
     def test_launcher_layout_rejects_invalid_facts(self):
@@ -103,3 +134,37 @@ class Drafts(unittest.TestCase):
                 render(FULL | {"launcher": value})
         with self.assertRaises(ValueError):
             render(QUICK | {"launcher": {}}, quick=True)
+
+
+class AdaptiveCopy(unittest.TestCase):
+    def test_platform_context_and_numbering(self):
+        steps = ["On Linux, run `./go`. See [help](https://example.org). On macOS, open `Go.app`.",
+                 "Run `python check.py`.", "Compare totals."]
+        page = render(FULL | dict(steps=steps))["README.md"]
+        self.assertIn("- **Linux** - Run `./go`. See [help](https://example.org).\n- **macOS** - Open `Go.app`.", page)
+        self.assertIn("1. Run this command.", page)
+        self.assertIn("2. Compare totals.", page)
+
+    def test_no_platform_guessing(self):
+        for step in ("On Windows, open the app.", "Check `echo 'On Linux, run it. On Windows, click.'`.",
+                     "On Linux, run A. On Windows, run B. On Linux, run C."):
+            self.assertIn("1. " + step, render(FULL | dict(steps=[step]))["README.md"])
+
+    def test_overlapping_intro(self):
+        about = "Enter a filename to run a CSV comparison."
+        facts = FULL | dict(about=about, steps=["Enter your input filename."],
+                            value=about + " Export TSV. Keep 2 rows.", features=["Keep 2 rows.", "Keep 3 rows."])
+        files = render(facts)
+        self.assertEqual(json.loads(files["about.json"])["description"], about)
+        self.assertIn("Run a CSV comparison.\n\n## What it does\n\nExport TSV. Keep 2 rows.", files["README.md"])
+        self.assertIn("- Keep 3 rows.", files["README.md"])
+        self.assertIn(about, render(FULL | dict(about=about))["README.md"])
+
+    def test_contextual_help(self):
+        for help_text, title in (("If upload fails, retry.", "Troubleshooting"),
+                                 ("Access requires a key.", "Requirements"),
+                                 ("A key is required. Try again.", "Requirements and troubleshooting"),
+                                 ("Explore more examples.", "Next steps")):
+            facts = FULL | dict(help=help_text)
+            self.assertIn("## " + title, render(facts)["README.md"])
+            self.assertIn("## Support", render(facts | dict(headings={"help": "Support"}))["README.md"])

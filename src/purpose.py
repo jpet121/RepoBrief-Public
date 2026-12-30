@@ -625,6 +625,29 @@ def ranked_terms(text, name):
             yield term, score > 1, bool(cut and term != primary)
 
 
+def _secondary_task(root, name, files, read_lines):
+    for path, n, text in secondary_declarations(root, name, files, read_lines):
+        if disclaimed(text) or re.search(
+            r"^project (?:with|under|maintained|supported|funded|sponsored)\b"
+            r"|\b(?:project funding|funded by|sponsored by|looking for maintainers)\b", text, re.I
+        ):
+            continue
+        text = re.sub(r"^" + re.escape(name) + r" (?:quickly )?sets up ", "set up ", text, flags=re.I)
+        text = re.sub(r"^(?:[\w-]+ is )?(?:an? )?(?:modern, |fast \([^)]*\), |stylish |lightweight and portable |open source, |powerful, |self-hosted )+", "", text, flags=re.I)
+        if match := re.match(r"(?:web )?framework for building ([\w-]+) with ([\w-]+)\b", text, re.I):
+            text = f"building {match[1]} with {match[2]}"
+        # Version punctuation must not detach a protocol from its role.
+        text = re.sub(r"^([A-Z]{2,})/\d+(?:\.\d+)* protocol library\b.*", r"\1 protocol library", text)
+        if text.startswith("set up "):
+            text = text[7:].rstrip(".") + " setup"
+        for term, specific, _ in ranked_terms(text, name):
+            if term.lower() in {"protocol library", "distributed system", "software project"}:
+                continue
+            if specific or re.search(r"\b(?:browser|processor|generator|encoder|renderer|prompt|clusters?|store|dashboard|setup|simulator)$", term, re.I):
+                return dict(method="description", primary=term, source=f"{path}:{n}")
+    return package_summary(root, name, files, read_lines)
+
+
 def declared(root, name, files, read_lines):
     """Rank independent declarations. Keep the original order for ties."""
     candidates = {}
@@ -644,27 +667,7 @@ def declared(root, name, files, read_lines):
                 if key not in candidates or rank > candidates[key][0]:
                     candidates[key] = rank, term, f"{path}:{n}"
     if not candidates:
-        for path, n, text in secondary_declarations(root, name, files, read_lines):
-            if disclaimed(text) or re.search(
-                r"^project (?:with|under|maintained|supported|funded|sponsored)\b"
-                r"|\b(?:project funding|funded by|sponsored by|looking for maintainers)\b", text, re.I
-            ):
-                continue
-            text = re.sub(r"^" + re.escape(name) + r" (?:quickly )?sets up ", "set up ", text, flags=re.I)
-            text = re.sub(r"^(?:[\w-]+ is )?(?:an? )?(?:modern, |fast \([^)]*\), |stylish |lightweight and portable |open source, |powerful, |self-hosted )+", "", text, flags=re.I)
-            if match := re.match(r"(?:web )?framework for building ([\w-]+) with ([\w-]+)\b", text, re.I):
-                text = f"building {match[1]} with {match[2]}"
-            # Version punctuation must not detach a protocol from its role.
-            text = re.sub(r"^([A-Z]{2,})/\d+(?:\.\d+)* protocol library\b.*", r"\1 protocol library", text)
-            if text.startswith("set up "):
-                text = text[7:].rstrip(".") + " setup"
-            for term, specific, _ in ranked_terms(text, name):
-                if term.lower() in {"protocol library", "distributed system", "software project"}:
-                    continue
-                if specific or re.search(r"\b(?:browser|processor|generator|encoder|renderer|prompt|clusters?|store|dashboard|setup|simulator)$", term, re.I):
-                    return dict(method="description", primary=term, source=f"{path}:{n}")
-    if not candidates:
-        return package_summary(root, name, files, read_lines)
+        return _secondary_task(root, name, files, read_lines)
     def priority(key):
         authority, specific, preferred = candidates[key][0]
         return authority, len(support[key]) > 1, specific, preferred

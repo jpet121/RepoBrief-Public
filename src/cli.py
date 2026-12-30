@@ -6,6 +6,7 @@ import re
 import sys
 from pathlib import Path
 
+from src.retention import REPORT, advanced, report as retention_report
 from src.readme import clean, compose, entries, review_copy
 
 
@@ -119,6 +120,10 @@ def arguments():
                "Repeat with --check ../preview to verify. See docs/GUIDE.md for project facts.")
     p.add_argument("facts", type=Path, help="JSON project facts")
     p.add_argument("--repo", type=Path, help="Project folder for file planning and local keyword discovery")
+    p.add_argument("--private-term", action="append", default=[], metavar="TEXT",
+                   help="Mask a literal in retention.txt and reject it in other preview files")
+    p.add_argument("--keep", action="append", default=[], metavar="SECTION",
+                   help="Repeat to fold original README sections or labelled lines (9-10=Setup) into the draft")
     p.add_argument("--moves", type=Path, help="JSON source-to-destination overrides")
     p.add_argument("--stage", type=Path, help="Organize a new source copy with --check")
     p.add_argument("--quick", action="store_true",
@@ -133,10 +138,12 @@ def arguments():
 
 
 def validate_options(p, args):
+    if args.private_term and (not args.repo or args.stage or not all(t.strip() for t in args.private_term)):
+        p.error("Use nonempty --private-term with --repo for preview or verification only.")
     if args.stage and not (args.repo and args.check):
         p.error("Use --stage with --repo and --check.")
     if not args.repo:
-        for option in ("quick", "skill", "manual", "moves"):
+        for option in ("quick", "skill", "manual", "moves", "keep"):
             if getattr(args, option):
                 p.error(f"Use --{option} with --repo.")
     if args.skill and args.manual:
@@ -209,11 +216,23 @@ def generate(args):
     moves = read_json(args.moves) if args.moves else None
     report = plan(args.repo, moves)
     docs, proof = render_project(args, facts, report["files"])
+    from src.anchors import original_readme, preserve_sections
+    source = original_readme(args.repo, report["files"])
+    docs["README.md"] = advanced(source, docs["README.md"], args.keep)
+    docs["README.md"] = preserve_sections(args.repo, report["files"], docs["README.md"], args.keep)
     docs["README.md"] = readme_links(docs["README.md"], report["files"], args.facts, args.repo)
     publication(report, docs["README.md"].encode())
     docs["layout.json"] = json.dumps(report, indent=2) + "\n"
     if not args.manual:
         docs["keywords.json"] = json.dumps(proof, indent=2) + "\n"
+    if source:
+        docs[REPORT] = retention_report(source, docs["README.md"])
+    for term in args.private_term:
+        pattern = re.compile(re.escape(term), re.I)
+        if any(pattern.search(value) for name, value in docs.items() if name != REPORT):
+            raise ValueError("Private term found in preview. Review facts, proposal and selected sections.")
+        if REPORT in docs:
+            docs[REPORT] = pattern.sub("[redacted]", docs[REPORT])
     return docs, report
 
 
@@ -246,6 +265,8 @@ def run(args):
         return
 
     content = {name: text.encode("utf-8") for name, text in docs.items()}
+    if args.out and REPORT in docs:
+        print(docs[REPORT], flush=True)
     if args.out:
         create_preview(args.out, content)
         return
@@ -258,6 +279,9 @@ def run(args):
 
 
 def main():
+    # Redirected Windows consoles can use a legacy encoding. Keep files UTF-8.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     p, args = arguments()
     try:
         validate_options(p, args)
