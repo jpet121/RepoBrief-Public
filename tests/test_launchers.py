@@ -17,7 +17,7 @@ class LauncherTests(unittest.TestCase):
     def setUp(self):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
-        self.home = Path(work.name)
+        self.home = Path(work.name).resolve()
         self.app = self.home / "App & examples"
         self.app.mkdir()
         for name in ("src", "examples"):

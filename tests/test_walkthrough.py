@@ -15,7 +15,7 @@ class Walkthrough(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.home = Path(tmp.name)
+        self.home = Path(tmp.name).resolve()
         self.repo = self.home / "My Project"
         self.repo.mkdir()
         (self.repo / "package.json").write_text('{"description":"A document conversion tool"}')
