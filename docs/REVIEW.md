@@ -1,16 +1,17 @@
-# Verify a preview
+# Review a draft before sharing it
 
-Run `python3 -B -m unittest -v` in the RepoBrief folder.
+## Check the preview
 
-- Compare the AI-Readable Copies example with its linked setup and batch instructions.
-- Check that manual output preserves the selected phrase and topics.
-- Test unsupported terms, source changes, ranking, comments and test fixtures.
-- Verify one primary phrase, 3 to 5 natural supporting phrases and 8 to 15 evidence-backed topics. Explain any shortfall.
-- Check the merged copy for em dashes. Verify each inferred term’s citations.
-- Compare files after edits. Use a new folder if a preview exists.
-
-Read [the guide](GUIDE.md) before merging. Keep private evidence outside public copy.
+1. [Verify the preview](GUIDE.md) using the same inputs. Open the README and About side by side. Check the title, first sentence and topics for accuracy and private names.
+2. If you have `keywords.json`, follow the citations. Replace suggestions that describe a dependency or a secondary task.
+3. Give the instructions to a new reader. Ask them to try the first task in a safe copy and show you the result. Fix the first unclear step and try again.
 
 ## Before every GitHub publication
 
-Use the [public folder workflow](GUIDE.md#prepare-the-public-folder). Stage a clean copy with `--check` and `--stage`. Inspect remaining root files, repair moved references, verify links and rerun applicable builds and tests. Publish only the reviewed staging tree. Keep the preview, hashes, evidence and private reports outside it.
+- Compare the [staged copy](GUIDE.md#prepare-the-public-folder) with the original. Restore warnings, license terms, attribution, accessibility instructions and security contacts.
+- Check links, moved paths, imports and workflows. Run the project’s own builds and tests on supported platforms. Compare test counts.
+- Inspect the final file list and diff for credentials, diagnostics, personal paths, proposals and private reports. Share only approved files.
+
+## Test RepoBrief itself
+
+From the RepoBrief folder run `python3 -B -m unittest discover -v` on Linux or `python -B -m unittest discover -v` on Windows. These tests cover RepoBrief. They cannot verify another project’s claims.

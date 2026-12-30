@@ -4,7 +4,8 @@ import os, re
 from pathlib import Path
 from itertools import pairwise
 from collections import defaultdict, Counter
-from src.outcomes import C, outcome
+from src.purpose import TEST_PATH, declared
+from src.outcomes import C, instructions, outcome
 
 
 FILE_TYPES = dict.fromkeys(C["discover_CODE"].split(), "code")
@@ -22,7 +23,7 @@ def inventory(root):
     if not root.is_dir():
         raise ValueError("Select a local project directory.")
     skip = set(
-        "references archive archives history examples fixtures node_modules vendor target build dist out output collections demo-output venv coverage generated __pycache__".split()
+        "references evals evaluations archive archives history examples fixtures node_modules vendor target build dist out output collections demo-output venv coverage generated __pycache__".split()
     )
     for folder, dirs, names in os.walk(root):
         dirs[:] = sorted(
@@ -33,18 +34,16 @@ def inventory(root):
 
 def folder_files(root, folder, names):
     for name in sorted(names):
-        if name.startswith(".") or re.fullmatch(r"readme\.[^.]+", name, re.I):
+        if name.startswith(".") or name.lower().endswith((".min.js", ".bundle.js")) or re.fullmatch(r"readme\.[^.]+", name, re.I):
             continue
         file = Path(folder, name)
         kind = FILE_TYPES.get(name) or FILE_TYPES.get(file.suffix.lower())
+        if kind == "guide" and file.stem.lower() in {"changes", "changelog", "history", "releases", "threat_model", "security"}:
+            continue
         if not kind:
             continue
         path = file.relative_to(root).as_posix()
-        if re.search(
-            r"(^|[._/-])(tests?|specs?|qualification|probes?|benchmarks?)([._/-]|$)",
-            path,
-            re.I,
-        ):
+        if TEST_PATH.search(path):
             kind = "test"
         yield kind, path, file
 
@@ -129,7 +128,7 @@ def rank_pair(a, b, groups):
 
 
 def literal(pairs, g):
-    stop = set(C["discover_GENERIC"].split())
+    stop = set(C["discover_GENERIC"].split()) | {"it", "can", "could", "would", "should", "they", "we", "this", "that"}
     scores = (
         rank_pair(a, b, g)
         for a, b in pairs
@@ -166,17 +165,32 @@ def signal_weight(key, text, token):
 
 
 def signals(code, rx, labels):
-    files = defaultdict(dict)
+    groups = []
     refs = {}
+    boundary = re.compile(r"^\s*(?:(?:pub|public|export|async|default)\s+)*(?:def|function|fn|func)\s+")
+    previous = None
     for _, path, n, text in code:
+        # Supported actions are declarations. Keep each declaration's own
+        # evidence window so earlier occurrences cannot mask local matches.
+        if path != previous or boundary.match(text):
+            previous = path
+            group = {}
+            start = n
         for match in rx.finditer(text):
             key = labels[match.lastindex - 1]
             ref = f"{path}:{n}"
             refs.setdefault(key, ref)
+            if key in C["capabilities_ACTIONS"] or key == "verify":
+                group = {}
+                start = n
+            if n - start > 20:
+                continue
             w = signal_weight(key, text, match[0])
-            if key not in files[path] or files[path][key][0] < w:
-                files[path][key] = (w, ref)
-    return files, refs
+            if not group:
+                groups.append(group)
+            if key not in group or group[key][0] < w:
+                group[key] = (w, ref)
+    return groups, refs
 
 
 def capability_topics(action, format_name, noun, evidence, refs):
@@ -186,10 +200,10 @@ def capability_topics(action, format_name, noun, evidence, refs):
     }
     if action == "validation":
         tags["data-validation"] = evidence[action]
-        if "outcome" in refs:
-            tags["data-quality"] = evidence[action] + " and " + refs["outcome"]
-    if "verify" in refs and "integrity" in refs:
-        tags["data-integrity"] = refs["verify"] + " and " + refs["integrity"]
+        if "outcome" in evidence:
+            tags["data-quality"] = evidence[action] + " and " + evidence["outcome"]
+    if "data-integrity" in refs:
+        tags["data-integrity"] = refs["data-integrity"]
     tags.update(
         {
             k: refs[k]
@@ -201,12 +215,20 @@ def capability_topics(action, format_name, noun, evidence, refs):
 
 
 def capability(code):
-    actions = C["capabilities_ACTIONS"]
+    # Most projects have no supported parser. Avoid the full signal scan there.
     formats = C["capabilities_FORMATS"]
+    parser = re.compile("|".join(formats.values()), re.I)
+    if not any(parser.search(line) for _, _, _, line in code):
+        return
+    actions = C["capabilities_ACTIONS"]
     nouns = C["capabilities_OBJECTS"].split()
-    files, refs = signals(code, *signal_rules(actions, formats, nouns))
+    groups, refs = signals(code, *signal_rules(actions, formats, nouns))
+    for group in groups:
+        if "verify" in group and "integrity" in group:
+            refs["data-integrity"] = group["verify"][1] + " and " + group["integrity"][1]
+            break
     best = ()
-    for signals_by_name in files.values():
+    for signals_by_name in groups:
 
         def pick(keys):
             return max(
@@ -227,7 +249,8 @@ def capability(code):
             continue
         best = weight
         evidence = {k: signals_by_name[k][1] for k in (action, format_name, noun)}
-        tags = capability_topics(action, format_name, noun, evidence, refs)
+        local = {k: v[1] for k, v in signals_by_name.items()}
+        tags = capability_topics(action, format_name, noun, local, refs)
         report = dict(
             method="capability",
             primary=format_name + " " + noun + "s",
@@ -248,22 +271,48 @@ def title_pairs(title):
     return pairs
 
 
+def opening_labels(g):
+    docs, _ = instructions(g)
+    # A label must introduce an instruction, not merely occur inside
+    # a longer word, code example or unrelated paragraph.
+    opening = set()
+    for path, lines in docs.items():
+        if "/" in path and not path.lower().startswith(("doc/", "docs/")):
+            continue
+        for _, sentence in lines[:12]:
+            words = re.match(r"^[\s#>*-]*([a-z]{2,25}) ([a-z]{3,25})\b", sentence, re.I)
+            if words:
+                opening.add((words[1].casefold(), words[2].casefold()))
+    return opening
+
+
+def documented_label(title, g):
+    opening = opening_labels(g)
+    labels = (
+        pair
+        for *_, line in g["code"]
+        for pair in re.findall(
+            r"""['"]([a-z]{2,25}) ([a-z]{3,25})['"]""", line, re.I
+        )
+        if tuple(w.casefold() for w in pair) in opening
+        and "-".join(pair).casefold() != title.casefold()
+    )
+    return literal(dict.fromkeys(labels), g)
+
+
 def fallback(title, g):
     code = g["code"]
     support = "\n".join(r[3] for r in g["test"] + g["guide"]).lower()
-    result = literal(title_pairs(title), g) or capability(code)
+    result = literal(title_pairs(title), g)
+    # A partial slug can be incidental. Require a complete title or guide support.
+    slug = re.sub(r"[^a-z0-9]", "", title.casefold())
+    if result and slug.startswith(result["primary"].casefold().replace(" ", "")) and " " not in title:
+        result = None
+    if result and re.search("[-_]", title) and "guide" not in result["support"]:
+        result = None
+    result = result or capability(code) or documented_label(title, g)
     if not result:
-        labels = (
-            pair
-            for *_, line in code
-            for pair in re.findall(
-                r"""['"]([a-z]{2,25}) ([a-z]{3,25})['"]""", line, re.I
-            )
-            if " ".join(pair).lower() in support
-        )
-        result = literal(dict.fromkeys(labels), g)
-    if not result:
-        raise ValueError("No supported task. Set keyword and topics. Add --manual for staging or omit --repo for a text preview.")
+        raise ValueError("No supported task. Replace {keyword} in about, set keyword and topics, then retry with --manual.")
     tags = result.setdefault("related", {})
     first, last = result["primary"].lower().split()
     tags[first + "-" + last] = "primary phrase"
@@ -333,23 +382,25 @@ def keyword_slot(data):
     return slot
 
 
-def planned_files(root, names):
+def scan(root, name, names=None):
+    root = Path(root)
     if names is None:
         from src.layout import plan
         names = plan(root)["files"]
-    return [item for item in inventory(root) if item[1] in names]
-
-
-def scan(root, name, names=None):
-    files = planned_files(Path(root), names)
+    files = [item for item in inventory(root) if item[1] in names]
     g = defaultdict(list)
     g["guide"] = list(rows(f for f in files if f[0] == "guide"))
-    report = outcome(g)
-    if not report:
-        for r in rows(f for f in files if f[0] != "guide"):
-            g[r[0]].append(r)
-        report = outcome(g) or fallback(name, g)
-    return report
+
+    def load_code():
+        for row in rows(f for f in files if f[0] != "guide"):
+            g[row[0]].append(row)
+
+    def description():
+        return declared(root, name, names, read_lines)
+
+    from src.semantics import refine
+    report = outcome(g, load_code, description) or fallback(name, g)
+    return refine(report, root, names, read_lines)
 
 
 def enrich(data, root, names=None):
@@ -359,7 +410,7 @@ def enrich(data, root, names=None):
     slug = term.lower().replace(" ", "-")
     tags = (
         {slug: report["source"]}
-        if report.get("method") in ("operation", "workflow")
+        if report.get("method") in ("operation", "workflow", "description")
         else {}
     )
     tags.update(report.pop("related", {}))

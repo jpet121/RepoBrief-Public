@@ -64,3 +64,12 @@ class TestBrief(unittest.TestCase):
             self.assertEqual(run('--check'), 2)
             self.assertEqual(run('--out'), 2)
             self.assertEqual(page.read_text(), 'keep')
+
+    def test_unexpected_preview_file(self):
+        from src.cli import verify_preview
+        with tempfile.TemporaryDirectory() as folder:
+            dest = Path(folder)
+            (dest / "README.md").write_bytes(b"same")
+            (dest / "keywords.json").write_bytes(b"stale")
+            with self.assertRaisesRegex(ValueError, "file list"):
+                verify_preview(dest, {"README.md": b"same"})

@@ -36,9 +36,11 @@ def destination(name):
 
 def sources(root):
     if not root.is_dir():
-        raise ValueError("Choose a project directory.")
+        raise ValueError(f"Choose an existing project folder for --repo. Check the path {root}.")
     if (root / ".git").exists():
         # Respect untracked and ignored files. Never execute project scripts.
+        if not shutil.which("git"):
+            raise ValueError("Git is required for this checkout. Install Git or put it on PATH and retry.")
         result = subprocess.run(
             ["git", "-C", str(root), "ls-files", "-z", "--cached"],
             capture_output=True, check=False)
@@ -57,7 +59,9 @@ def folder_sources(root):
         dirs[:] = [d for d in dirs if d.casefold() not in SKIP]
         for d in dirs:
             path = Path(folder, d)
-            if path.is_symlink() or path.resolve() != path or (path / ".git").exists():
+            # Windows can refuse to resolve a junction before we can report it.
+            junction = os.name == "nt" and path.lstat().st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
+            if junction or path.is_symlink() or path.resolve() != path or (path / ".git").exists():
                 raise ValueError(f"Review linked or nested project {d}.")
         files.extend((Path(folder, n).relative_to(root).as_posix()) for n in names)
     return files
@@ -77,11 +81,11 @@ def excluded_part(p):
 
 def destination_parts(name, target):
     if not isinstance(target, str) or not target or re.search(r'[\\:\x00-\x1f]', target):
-        raise ValueError(f"Invalid destination for {name}.")
+        raise ValueError(f"Invalid destination for {name}. Use --moves to assign a portable path without colons or backslashes.")
     parts = target.split("/")
     if any(not p or p in (".", "..") or p.endswith((" ", ".")) or
            excluded_part(p) for p in parts):
-        raise ValueError(f"Unsafe destination for {name}.")
+        raise ValueError(f"Unsafe destination for {name}. Use a relative path without empty, private or parent directories.")
     return parts
 
 
@@ -91,7 +95,7 @@ def reserve_path(paths, target, parts):
         key = prefix.casefold()
         directory = i < len(parts)
         if key in paths and (not directory or paths[key] != (prefix, True)):
-            raise ValueError(f"Conflicting destination {target}.")
+            raise ValueError(f"Conflicting destination {target}. Use --moves to choose names distinct even when case is ignored.")
         paths[key] = (prefix, directory)
 
 
@@ -113,14 +117,39 @@ def plan(root, overrides=None):
         if name.casefold() == "readme.md" and name not in overrides:
             target = "README.md"
         files[name] = target
-    if not files or overrides.keys() - files.keys():
-        raise ValueError("Check the source files and layout override names.")
+    if not files:
+        raise ValueError(f"No eligible files in {root}. Check --repo, tracked files and exclusions.")
+    unknown = overrides.keys() - files.keys()
+    if unknown:
+        names = ", ".join(sorted(unknown)[:5])
+        raise ValueError(f"Unknown or excluded source in --moves ({names}). Use the exact relative source path.")
     modules, changes = simplify(root, files, overrides)
     for name, target in files.items():
         reserve_path(paths, target, destination_parts(name, target))
     return {"modules": modules, "rewritten": changes, "files": files, "excluded": excluded,
             "modes": {name: (root / name).stat().st_mode & 0o777 for name in files},
             "sha256": {name: digest(root / name) for name in files}}
+
+
+def stage_file(root, output, report, name, target, readme):
+    src, dest = root / name, output / target
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if src.resolve() != src or not stat.S_ISREG(src.lstat().st_mode):
+        raise ValueError(f"Source changed during staging: {name}")
+    with src.open("rb") as reader, dest.open("xb") as writer:
+        shutil.copyfileobj(reader, writer)
+    if digest(dest) != report["sha256"][name]:
+        raise ValueError(f"Source changed during staging: {name}")
+    if src.stat().st_mode & 0o777 != report["modes"][name]:
+        raise ValueError(f"Permissions changed. Review {name} again.")
+    if name in report["rewritten"]:
+        data = dest.read_bytes()
+        data = rewrite(data, ast.parse(data.decode("utf-8")), report["modules"])
+        if hashlib.sha256(data).hexdigest() != report["rewritten"][name]:
+            raise ValueError(f"Unexpected import changes in {name}.")
+        dest.write_bytes(data)
+    if target != "README.md" or readme is None:
+        dest.chmod(report["modes"][name])
 
 
 def stage(root, output, report, readme=None):
@@ -130,24 +159,7 @@ def stage(root, output, report, readme=None):
     output.mkdir()
     try:
         for name, target in report["files"].items():
-            src, dest = root / name, output / target
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            if src.resolve() != src or not stat.S_ISREG(src.lstat().st_mode):
-                raise ValueError(f"Source changed during staging: {name}")
-            with src.open("rb") as reader, dest.open("xb") as writer:
-                shutil.copyfileobj(reader, writer)
-            if digest(dest) != report["sha256"][name]:
-                raise ValueError(f"Source changed during staging: {name}")
-            if src.stat().st_mode & 0o777 != report["modes"][name]:
-                raise ValueError(f"Permissions changed. Review {name} again.")
-            if name in report["rewritten"]:
-                data = dest.read_bytes()
-                data = rewrite(data, ast.parse(data.decode("utf-8")), report["modules"])
-                if hashlib.sha256(data).hexdigest() != report["rewritten"][name]:
-                    raise ValueError(f"Unexpected import changes in {name}.")
-                dest.write_bytes(data)
-            if target != "README.md" or readme is None:
-                dest.chmod(report["modes"][name])
+            stage_file(root, output, report, name, target, readme)
         if readme is not None:
             for target, expected in report["generated"].items():
                 data = readme if target == "README.md" else b""

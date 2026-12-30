@@ -54,7 +54,7 @@ class PublicCopy(unittest.TestCase):
         self.assertEqual(page, (self.out / "README.md").read_bytes())
         self.assertIn(b"(docs/GUIDE.md#start)", page)
         self.assertEqual([s for s in page.decode().splitlines() if s.startswith("## ")],
-                         ["## What it does", "## Quick start", "## Example", "## Limitations"])
+                         ["## What it does", "## Quick start", "## Check the result", "## Limitations", "## Next steps"])
         self.assertEqual((self.src / "README.md").read_text(), "Keep the original")
         self.assertTrue((self.src / "helper.py").exists())
         self.assertFalse((self.ready / "layout.json").exists())
@@ -70,7 +70,7 @@ class PublicCopy(unittest.TestCase):
         self.publish(manual=False)
         page = (self.ready / "README.md").read_text()
         self.assertIn("performance optimization", page)
-        self.assertIn("## Example", page)
+        self.assertIn("## Check the result", page)
         self.assertFalse((self.ready / "keywords.json").exists())
 
     def test_protected_layout(self):

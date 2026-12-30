@@ -1,34 +1,59 @@
 # RepoBrief
 
-Turn a project folder into a GitHub README, an About description and suggested topics with the AI assistant of your choice.
+Turn project facts into a GitHub README, an About description and suggested topics with a guided Windows or Linux launcher.
 
 ## What it does
 
-RepoBrief shows which files support each suggestion and prepares a separate copy for review.
+Choose a project folder and answer a few questions in plain language. RepoBrief suggests topics from local files and lets you edit the draft before saving.
 
-<details>
-<summary>Who it helps</summary>
-
-Maintainers who publish more than one project.
-
-When every project page starts differently, readers have to hunt for setup steps and limits.
-
-</details>
+Already have a README? RepoBrief saves each draft in a new folder beside your project, leaving the original intact.
 
 ## Quick start
 
-Give your preferred LLM access to RepoBrief and select your project folder or file.
+Extract the whole RepoBrief folder. You need Python 3.10 or later installed. No AI account, extra Python packages or configuration files are required.
 
-1. Ask it to follow the [guide](../../../docs/GUIDE.md), keep your project’s name and show how to get a first result.
-2. Review its draft. With a complete folder, [run the preview on Microsoft Windows or Linux](../../../docs/RUNNERS.md).
-3. Check the proposed file moves before staging a separate copy.
+- **Windows** · Double-click `Run.cmd`.
+- **Linux** · Choose **Run in Terminal** for `Run.sh` or run `sh Run.sh` from the project folder.
 
-## Example
+## Try the sample
 
-See the [AI-Readable Copies example](../../../examples/ai-readable-copies/README.md) for a first PDF conversion on Windows or Debian Linux.
+Press **Enter** at the project prompt. Open **RepoBrief sample** beside the app to see [the example](../../../examples/ai-readable-copies/README.md). Launch again to work on your own project.
+
+## Use your project
+
+1. Paste your project folder path or type `/browse` to choose one.
+2. Describe the project, review the suggested topics and explain the first task a new user can try.
+3. Review the draft. Enter a number to edit an answer or choose **9** to add optional details. Press **Enter** to save.
+
+## What you get
+
+Open the new folder beside your project. Read `README.md` and copy the About description and topics from `GitHub.txt` into GitHub.
 
 ## Limitations
 
-One file supports a draft. The Windows and Linux runners in GitHub Actions test RepoBrief itself. Verify your project separately.
+RepoBrief checks the saved files against your answers. Test the instructions before sharing them. Nothing is uploaded or published.
 
-Keep previews private. Follow the [review checklist](../../../docs/REVIEW.md) before publishing.
+<details>
+<summary>Advanced command-line usage</summary>
+
+For a reproducible preview, run both lines for your platform from the RepoBrief folder. Use a new output folder each time. The command line writes `README.md` and `about.json`. The [project guide](../../../docs/GUIDE.md) covers AI proposals with offline fallback and staging a separate copy.
+
+**Windows PowerShell**
+
+```powershell
+python -B brief.py examples/ai-readable-copies/brief.json --out ../repobrief-preview
+python -B brief.py examples/ai-readable-copies/brief.json --check ../repobrief-preview
+```
+
+**Linux**
+
+```sh
+python3 -B brief.py examples/ai-readable-copies/brief.json --out ../repobrief-preview
+python3 -B brief.py examples/ai-readable-copies/brief.json --check ../repobrief-preview
+```
+
+</details>
+
+## Documentation
+
+[Launcher help](../../../docs/RUNNERS.md) · [Project guide](../../../docs/GUIDE.md) · [Review before sharing](../../../docs/REVIEW.md)

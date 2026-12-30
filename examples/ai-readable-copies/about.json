@@ -1,5 +1,5 @@
 {
-  "description": "Use local document conversion to turn PDFs and Office files into Markdown you can check against the originals before sharing with an AI assistant.",
+  "description": "Run document conversion on your computer to turn PDFs and Office files into Markdown.",
   "topics": [
     "document-conversion",
     "pdf",

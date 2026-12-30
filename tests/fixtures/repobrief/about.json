@@ -1,5 +1,5 @@
 {
-  "description": "Turn a project folder into a GitHub README, an About description and suggested topics with the AI assistant of your choice.",
+  "description": "Turn project facts into a GitHub README, an About description and suggested topics with a guided Windows or Linux launcher.",
   "topics": [
     "github-readme",
     "readme-generator",

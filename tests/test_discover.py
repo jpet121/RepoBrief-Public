@@ -62,3 +62,29 @@ class TestDiscovery(unittest.TestCase):
         self.assertNotIn("sqlite", data["topics"])
         self.assertEqual(proof["topics"]["python"], "main.py:2")
         self.assertEqual(proof["topics"]["youtube-api"], "requirements.txt:1 and main.py:2")
+
+    def test_test_strings_are_not_instructions(self):
+        (self.root / "main.py").write_text('print("Not found")')
+        (self.root / "test_app.py").write_text('assert "Not found"')
+        with self.assertRaisesRegex(ValueError, "manual"):
+            enrich(self.facts, self.root)
+
+    def test_release_notes_are_not_a_current_task(self):
+        (self.root / "main.py").write_text("def reconcile_invoices(): pass")
+        (self.root / "CHANGELOG.md").write_text("Reconcile invoices.")
+        with self.assertRaisesRegex(ValueError, "manual"):
+            enrich(self.facts, self.root)
+
+    def test_distant_evidence(self):
+        (self.root / "main.py").write_text(
+            "def convert(value): pass\n" + "\n" * 50 +
+            "order = 1\n" + "\n" * 50 + "data = json.loads(text)"
+        )
+        with self.assertRaisesRegex(ValueError, "manual"):
+            enrich(self.facts, self.root)
+
+    def test_negative_guide_label(self):
+        (self.root / "main.py").write_text('print("Stock alerts")')
+        (self.root / "guide.md").write_text("Stock alerts are not supported.")
+        with self.assertRaisesRegex(ValueError, "manual"):
+            enrich(self.facts, self.root)

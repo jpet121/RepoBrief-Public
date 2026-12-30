@@ -1,0 +1,4 @@
+interface:
+  display_name: "RepoBrief Keywords"
+  short_description: "Choose GitHub keywords from public workflows"
+  default_prompt: "Use $repobrief-keywords to check this repository and suggest evidence-backed metadata."

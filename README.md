@@ -1,31 +1,59 @@
 # RepoBrief
 
+Turn project facts into a GitHub README, an About description and suggested topics with a guided Windows or Linux launcher.
+
 ## What it does
 
-Point your preferred AI assistant at a project folder or file. Use RepoBrief to turn what it finds into a GitHub README, a short About description and suggested topics.
+Choose a project folder and answer a few questions in plain language. RepoBrief suggests topics from local files and lets you edit the draft before saving.
 
-With a project folder, you can also preview a cleaner file layout and build a separate copy for review. Your original stays in place.
+Already have a README? RepoBrief saves each draft in a new folder beside your project, leaving the original intact.
 
 ## Quick start
 
-Give your LLM access to [RepoBrief’s guide](docs/GUIDE.md) and the project. In a desktop assistant, select the folder or file. In a chat, attach the files you’re comfortable sharing. Then paste this prompt.
+Extract the whole RepoBrief folder. You need Python 3.10 or later installed. No AI account, extra Python packages or configuration files are required.
 
-> Use RepoBrief on the project I selected. Keep its real name. Explain who needs it, what problem it solves and how to get a first result. Show one concrete example. Check the Windows and Linux instructions against the project files. Flag anything you can’t verify. Show me the README, GitHub About text, topics and proposed file moves. Leave my originals alone and don’t publish.
+- **Windows** · Double-click `Run.cmd`.
+- **Linux** · Choose **Run in Terminal** for `Run.sh` or run `sh Run.sh` from the project folder.
 
-A single file is enough for a draft. For a verified preview, give an assistant with terminal access the full project folder and RepoBrief.
+## Try the sample
 
-**Running it yourself?** Use Python 3.10 or later. [Microsoft Windows runner](docs/RUNNERS.md#microsoft-windows-runner) · [Linux runner](docs/RUNNERS.md#linux-runner).
+Press **Enter** at the project prompt. Open **RepoBrief sample** beside the app to see [the example](examples/ai-readable-copies/README.md). Launch again to work on your own project.
 
-## Example
+## Use your project
 
-[AI-Readable Copies](https://github.com/jpet121/AI-Readable-Copies) turns PDFs and Office files into local Markdown. What should a new user do with their first PDF?
+1. Paste your project folder path or type `/browse` to choose one.
+2. Describe the project, review the suggested topics and explain the first task a new user can try.
+3. Review the draft. Enter a number to edit an answer or choose **9** to add optional details. Press **Enter** to save.
 
-[Read the README RepoBrief generated](examples/ai-readable-copies/README.md) or [see the project facts behind it](examples/ai-readable-copies/brief.json). The example covers both launchers and shows where to check the conversion.
+## What you get
+
+Open the new folder beside your project. Read `README.md` and copy the About description and topics from `GitHub.txt` into GitHub.
 
 ## Limitations
 
-RepoBrief can’t infer a whole project from one file. Review suggested moves, public claims and required notices before sharing.
+RepoBrief checks the saved files against your answers. Test the instructions before sharing them. Nothing is uploaded or published.
 
-The [GitHub Actions workflow](.github/workflows/verify.yml) tests RepoBrief on a **Microsoft Windows runner** and an **Ubuntu Linux runner**. Your project needs its own tests.
+<details>
+<summary>Advanced command-line usage</summary>
 
-[Review a preview](docs/REVIEW.md) · [See what moves](docs/LAYOUT.md)
+For a reproducible preview, run both lines for your platform from the RepoBrief folder. Use a new output folder each time. The command line writes `README.md` and `about.json`. The [project guide](docs/GUIDE.md) covers AI proposals with offline fallback and staging a separate copy.
+
+**Windows PowerShell**
+
+```powershell
+python -B brief.py examples/ai-readable-copies/brief.json --out ../repobrief-preview
+python -B brief.py examples/ai-readable-copies/brief.json --check ../repobrief-preview
+```
+
+**Linux**
+
+```sh
+python3 -B brief.py examples/ai-readable-copies/brief.json --out ../repobrief-preview
+python3 -B brief.py examples/ai-readable-copies/brief.json --check ../repobrief-preview
+```
+
+</details>
+
+## Documentation
+
+[Launcher help](docs/RUNNERS.md) · [Project guide](docs/GUIDE.md) · [Review before sharing](docs/REVIEW.md)

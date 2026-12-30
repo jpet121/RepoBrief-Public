@@ -104,3 +104,43 @@ class LayoutTests(unittest.TestCase):
         result = subprocess.run(check[:-1] + [self.base / "again"], capture_output=True)
         self.assertEqual(result.returncode, 2)
         self.assertFalse((self.base / "again").exists())
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows junction")
+    def test_reject_windows_junction(self):
+        target = self.base / "outside"
+        target.mkdir()
+        link = self.root / "linked"
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)],
+                       capture_output=True, check=True)
+        self.addCleanup(link.rmdir)
+        with self.assertRaisesRegex(ValueError, "linked"):
+            plan(self.root)
+
+    def test_stage_cannot_invalidate_verified_preview(self):
+        preview = self.base / "preview"
+        cmd = [sys.executable, "-B", HERE / "brief.py", HERE / "examples/ai-readable-copies/brief.json",
+               "--repo", self.root, "--manual"]
+        subprocess.run(cmd + ["--out", preview], check=True)
+        result = subprocess.run(cmd + ["--check", preview, "--stage", preview / "ready"], capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse((preview / "ready").exists())
+        subprocess.run(cmd + ["--check", preview], check=True)
+
+    def test_relative_package_imports_survive_staging(self):
+        self.write("__init__.py", "from . import test_utils\nfrom .test_config import FLAG\n")
+        self.write("test_utils.py", "VALUE = 1")
+        self.write("test_config.py", "FLAG = True")
+        self.write("nested/__init__.py", "from .. import test_settings")
+        self.write("test_settings.py", "VALUE = 2")
+        self.write("test_client.py", "from . import app")
+        self.write("test_unrelated.py", "pass")
+        report = plan(self.root)
+        stage(self.root, self.ready, report)
+        for name in ("test_utils.py", "test_config.py", "test_settings.py", "test_client.py"):
+            with self.subTest(name=name):
+                self.assertEqual(report["files"][name], name)
+                self.assertEqual((self.ready / name).read_bytes(), (self.root / name).read_bytes())
+        self.assertTrue((self.ready / "tests/test_unrelated.py").is_file())
+        subprocess.run([sys.executable, "-B", "-c",
+                        "import ready.nested, ready.test_client; assert ready.FLAG"],
+                       cwd=self.base, check=True, capture_output=True)

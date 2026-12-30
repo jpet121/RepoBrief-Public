@@ -1,35 +1,51 @@
-# Run RepoBrief on Microsoft Windows or Linux
+# Generate a draft on Windows or Linux
 
-Use Python 3.10 or later. No extra packages or model credentials are required.
-Open a terminal in the RepoBrief folder. Use a new output folder for each preview.
+Extract the whole ZIP before starting. Keep the launchers, `guided.py`, `src` and `examples` together. Python 3.10 or later must be installed. The launcher finds it for you.
 
 ## Microsoft Windows runner
 
-In PowerShell, run the following commands. Check that `python --version` shows Python 3.10 or later.
-
-```powershell
-python -B brief.py examples/ai-readable-copies/brief.json --out ../repobrief-preview
-python -B brief.py examples/ai-readable-copies/brief.json --check ../repobrief-preview
-```
+Double-click **Run.cmd**. If Python is missing, install Python 3.10 or later from [Python.org](https://www.python.org/downloads/windows/) with the PATH option enabled, then reopen the launcher.
 
 ## Linux runner
 
-```sh
-python3 -B brief.py examples/ai-readable-copies/brief.json --out ../repobrief-preview
-python3 -B brief.py examples/ai-readable-copies/brief.json --check ../repobrief-preview
-```
+Choose **Run in Terminal** for **Run.sh** in your file manager. If it opens as text, open a terminal in the extracted RepoBrief folder and run `sh Run.sh`. This also works if extraction removed the executable flag. Install Python 3 through your software manager if prompted.
 
-## Check the result
+## Try it first
 
-These commands use the [AI-Readable Copies brief](../examples/ai-readable-copies/brief.json). No second download is needed. Look for `Verified` and two filenames.
-Open `../repobrief-preview/README.md`. The About text and topics are in `about.json`.
-Compare the result with the [saved README](../examples/ai-readable-copies/README.md).
+Press Enter at the project prompt. The launcher creates a **RepoBrief sample** folder beside the application. It generates [sample documentation](../examples/ai-readable-copies/README.md) without running the converter.
 
 ## Use your own project
 
-Ask your assistant to follow the [guide](GUIDE.md) and save your verified facts as `project.json` outside the project.
-Replace the sample JSON path in both commands with that file. Add `--repo "/path/to/project"` to both commands to discover terms and plan file moves.
-Quote paths that contain spaces. Pick a new preview folder outside the project.
+1. Paste the project folder path. Spaces are fine. You can also type `/browse` to use a folder chooser when available. If the chooser is unavailable, paste the path.
+2. Confirm the name. Describe what the project does in one short sentence. If the suggested phrase does not fit, choose a phrase from your sentence when asked.
+3. Press Enter to accept suggested topics or replace them with a comma-separated list. With no suggestion, enter your own. For example, try `csv, data-tools`.
+4. Give one concrete benefit beyond the opening sentence. Describe prerequisites. Enter one instruction per line, then press Enter on a blank line. Describe a successful result and any limitations.
+5. Review the draft. Type a number to change an answer. Press Enter to save or type `/quit` to cancel without saving.
 
-Keep `keywords.json` and `layout.json` private. The `--repo` option takes a directory. If you only have a file, use the [manual preview](GUIDE.md#keep-your-own-keywords) with confirmed facts.
-To organize a separate copy, follow [the staging steps](GUIDE.md#prepare-the-public-folder). No command here publishes anything.
+## Review the full draft
+
+Both launchers use the same full layout. Check **What it does**, **Quick start**, **What you get** and **Limitations**. Projects with a top-level `Run.cmd` or `Run.sh` get the corresponding launch instructions before the numbered steps. Include only the steps that follow launch. For other projects, give all instructions in the steps.
+
+Choose **8** to edit the benefit. Choose **9** for more options, then select one detail to add or revise.
+
+| Choice | Detail |
+| --- | --- |
+| 1 | Explain how to try a sample. Skip this if none exists. |
+| 2 | Edit or clear the documentation links suggested from the project. |
+| 3 | Add optional commands, one per line. Leave an unused platform blank. GitHub hides these under **Advanced command-line usage**. |
+| 4 | Remove launchers that are present but meant for a different task. |
+| 5 | Rename the section for the steps that follow the sample or launcher. |
+| 6 | Explain who uses the project and what problem it solves. |
+
+After each change, review the new preview. The optional sections appear only when you supply relevant details. Use the numbered steps for commands that are essential to getting started.
+
+## Check the result
+
+Find **Your project - RepoBrief** beside your project. The launcher prints the full path and offers to open it. Later runs add a number to the folder name. If you cannot write there, choose another existing folder outside your project and RepoBrief.
+
+- **README.md** contains the draft. Review the title, paths, warnings and instructions.
+- **GitHub.txt** contains the About description and topics for copying into GitHub.
+
+The launcher checks that both files match the draft. Test the instructions separately. Avoid entering secrets or private paths. Nothing is uploaded, staged or published.
+
+Offline suggestions use the local project files. Git checkouts need Git on PATH for discovery. If discovery is unavailable, enter your own wording and topics. Use the [advanced guide](GUIDE.md) for full facts, assisted proposals, keyword evidence, layout planning and staging.

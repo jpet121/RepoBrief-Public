@@ -1,5 +1,5 @@
 {
-  "brief_PAGE": "# {name}\n\n{about}\n\n## What it does\n\n{value}\n\n<details>\n<summary>Who it helps</summary>\n\n{audience}\n\n{problem}\n\n</details>\n\n## Quick start\n\n{needs}\n\n{steps}\n\n## Example\n\n{result}\n\n## Limitations\n\n{limits}\n\n{help}\n",
+  "brief_PAGE": "# {name}\n\n{about}\n\n## What it does\n\n{value}\n\n{audience} {problem}\n\n## Quick start\n\n{needs}\n\n{steps}\n\n## Check the result\n\n{result}\n\n## Limitations\n\n{limits}\n\n## Next steps\n\n{help}\n",
   "discover_CODE": ".py .js .jsx .ts .tsx .go .rs .java .cs .rb .cpp .c",
   "discover_GENERIC": "a an the for and or with from of to in on app project tasker tool tools service system manager helper main test tests example",
   "discover_TECH": {

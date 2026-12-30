@@ -1,6 +1,7 @@
 import re, json
 from pathlib import Path
 from collections import defaultdict
+from src.purpose import NEGATIVE
 
 C = json.loads(Path(__file__).with_name("catalog.json").read_bytes())
 
@@ -10,19 +11,19 @@ def citation(expr, lines):
     return next((ref for ref, s in lines if regex.search(s)), None)
 
 
+def opening_instructions(path, number):
+    return number <= 160 and Path(path).stem.lower() in C["outcomes_OPERATIONS"].split()
+
+
 def instructions(groups):
     docs = defaultdict(list)
     sentences = []
     for _, path, n, line in groups["guide"]:
         for s in re.split(r"(?<=[?!.])\s+", line):
-            if re.search(
-                r"\b(never|unsupported|cannot|does not|do not|not supported|won.t)\b",
-                s,
-                re.I,
-            ):
+            if NEGATIVE.search(s):
                 continue
             sentences.append((f"{path}:{n}", s))
-            if n <= 160 and Path(path).stem.lower() in C["outcomes_OPERATIONS"].split():
+            if opening_instructions(path, n):
                 docs[path].append(sentences[-1])
     return docs, sentences
 
@@ -71,6 +72,8 @@ def operation_matches(groups, sentences):
         if not m:
             continue
         verb, obj = m.groups()
+        if obj in {"for", "from", "with", "into", "and", "the"}:
+            continue
         action = C["outcomes_ACTIONS"].get(verb)
         if not action or obj.removesuffix("s") in C["outcomes_INTERNAL"].split():
             continue
@@ -89,14 +92,24 @@ def operation_matches(groups, sentences):
     return choices
 
 
-def outcome(groups):
+def outcome(groups, load_code=None, description=None):
     docs, sentences = instructions(groups)
     choices = workflow_matches(docs, sentences)
+    if not choices and description:
+        report = description()
+        if report:
+            return report
+    if not choices and load_code:
+        load_code()
     if not choices and sentences:
-        choices = operation_matches(groups, sentences)
+        # An index or glossary can name a function without describing a task.
+        indexes = {"directory", "glossary", "contents", "abbreviations", "symbols", "changelog"}
+        support = [(ref, line) for ref, line in sentences
+                   if Path(ref.rsplit(":", 1)[0]).stem.casefold() not in indexes]
+        choices = operation_matches(groups, support)
     if choices:
         if len(choices) > 1:
             raise ValueError(
-                "Multiple tasks match. Choose a narrower folder or use manual mode."
+                "Multiple tasks match. Choose a narrower folder or supply keyword and topics, then repeat with --manual."
             )
         return next(iter(choices.values()))
