@@ -22,7 +22,7 @@ class Walkthrough(unittest.TestCase):
         (self.repo / "main.py").write_text("def convert_document(): pass")
         (self.repo / "GUIDE.md").write_text("Convert a document locally.")
         (self.repo / ".env").write_text("private")
-        self.sample = ROOT / "examples/ai-readable-copies/brief.json"
+        self.sample = ROOT / "examples/document-demo/brief.json"
         self.full = json.loads(self.sample.read_bytes())
         self.facts = self.home / "project.json"
         self.guide = (ROOT / "docs/GUIDE.md").read_text(encoding="utf-8")
@@ -33,7 +33,7 @@ class Walkthrough(unittest.TestCase):
             for i, value in enumerate(args):
                 if value.startswith("-"):
                     continue
-                if value == "examples/ai-readable-copies/brief.json":
+                if value == "examples/document-demo/brief.json":
                     args[i] = str(self.sample)
                     continue
                 self.assertTrue(value.startswith("../"), command)

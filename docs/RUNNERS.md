@@ -12,7 +12,7 @@ Choose **Run in Terminal** for **Run.sh** in your file manager. If it opens as t
 
 ## Try it first
 
-Press Enter at the project prompt. The launcher creates a **RepoBrief sample** folder beside the application. It generates [sample documentation](../examples/ai-readable-copies/README.md) without running the converter.
+Press Enter at the project prompt. The launcher creates a **RepoBrief sample** folder beside the application. It generates [sample documentation](../examples/document-demo/README.md) without running the converter.
 
 ## Use your own project
 

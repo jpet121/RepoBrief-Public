@@ -29,16 +29,16 @@
       "label": "Windows PowerShell",
       "language": "powershell",
       "lines": [
-        "python -B brief.py examples/ai-readable-copies/brief.json --out ../repobrief-preview",
-        "python -B brief.py examples/ai-readable-copies/brief.json --check ../repobrief-preview"
+        "python -B brief.py examples/document-demo/brief.json --out ../repobrief-preview",
+        "python -B brief.py examples/document-demo/brief.json --check ../repobrief-preview"
       ]
     },
     {
       "label": "Linux",
       "language": "sh",
       "lines": [
-        "python3 -B brief.py examples/ai-readable-copies/brief.json --out ../repobrief-preview",
-        "python3 -B brief.py examples/ai-readable-copies/brief.json --check ../repobrief-preview"
+        "python3 -B brief.py examples/document-demo/brief.json --out ../repobrief-preview",
+        "python3 -B brief.py examples/document-demo/brief.json --check ../repobrief-preview"
       ]
     }
   ],
@@ -47,7 +47,7 @@
       "Run.cmd",
       "Run.sh"
     ],
-    "sample": "Press **Enter** at the project prompt. Open **RepoBrief sample** beside the app to see [the example](../../../examples/ai-readable-copies/README.md). Launch again to work on your own project.",
+    "sample": "Press **Enter** at the project prompt. Open **RepoBrief sample** beside the app to see [the example](../../../examples/document-demo/README.md). Launch again to work on your own project.",
     "task": "Use your project",
     "note": "For a reproducible preview, run both lines for your platform from the RepoBrief folder. Use a new output folder each time. The command line writes `README.md` and `about.json`. The [project guide](../../../docs/GUIDE.md) covers AI proposals with offline fallback and staging a separate copy."
   }

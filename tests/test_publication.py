@@ -20,7 +20,7 @@ class PublicCopy(unittest.TestCase):
         self.out = base / "preview"
         self.ready = base / "ready"
         self.facts = base / "facts.json"
-        data = json.loads((ROOT / "examples/ai-readable-copies/brief.json").read_bytes())
+        data = json.loads((ROOT / "examples/document-demo/brief.json").read_bytes())
         data["help"] = "See the [guide](GUIDE.md#start)."
         self.facts.write_text(json.dumps(data))
         self.write("GUIDE.md", "# Start")

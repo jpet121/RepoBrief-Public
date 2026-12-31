@@ -118,7 +118,7 @@ class LayoutTests(unittest.TestCase):
 
     def test_stage_cannot_invalidate_verified_preview(self):
         preview = self.base / "preview"
-        cmd = [sys.executable, "-B", HERE / "brief.py", HERE / "examples/ai-readable-copies/brief.json",
+        cmd = [sys.executable, "-B", HERE / "brief.py", HERE / "examples/document-demo/brief.json",
                "--repo", self.root, "--manual"]
         subprocess.run(cmd + ["--out", preview], check=True)
         result = subprocess.run(cmd + ["--check", preview, "--stage", preview / "ready"], capture_output=True)

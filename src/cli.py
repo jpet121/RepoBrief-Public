@@ -12,7 +12,7 @@ from src.readme import clean, compose, entries, review_copy
 
 def validated_fields(data, quick=False):
     if not isinstance(data, dict):
-        raise ValueError("Use a JSON object like examples/ai-readable-copies/brief.json.")
+        raise ValueError("Use a JSON object like examples/document-demo/brief.json.")
     fields = ["name", "about", "keyword", "needs", "result", "limits"]
     launcher = "launcher" in data
     if launcher and quick:
@@ -116,7 +116,7 @@ def verify_preview(folder, content):
 def arguments():
     p = argparse.ArgumentParser(
         description=__doc__,
-        epilog="Start with examples/ai-readable-copies/brief.json --out ../preview. "
+        epilog="Start with examples/document-demo/brief.json --out ../preview. "
                "Repeat with --check ../preview to verify. See docs/GUIDE.md for project facts.")
     p.add_argument("facts", type=Path, help="JSON project facts")
     p.add_argument("--repo", type=Path, help="Project folder for file planning and local keyword discovery")

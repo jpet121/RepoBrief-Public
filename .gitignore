@@ -6,3 +6,7 @@ preview/
 project.json
 layout.json
 manual/
+
+/account.txt
+/recovery/
+*.bundle

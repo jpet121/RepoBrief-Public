@@ -44,7 +44,7 @@ class RetentionTests(unittest.TestCase):
             src.write_text("# Tool\nPrivate note. →\n## Settings\nKeep me.\n", encoding="utf-8")
             (root / "help.md").write_text("[Settings](README.md#settings)")
             dest, stage = Path(tmp) / "preview", Path(tmp) / "stage"
-            cmd = [sys.executable, "-B", "brief.py", "examples/ai-readable-copies/brief.json",
+            cmd = [sys.executable, "-B", "brief.py", "examples/document-demo/brief.json",
                    "--repo", root, "--manual", "--keep", "settings"]
             def run(*args):
                 return subprocess.run([*cmd, *args], cwd=app, capture_output=True, env=dict(os.environ, PYTHONIOENCODING="ascii"))

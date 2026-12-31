@@ -16,7 +16,7 @@ class FirstRun(unittest.TestCase):
         self.home = Path(tmp.name)
         self.preview = self.home / "my preview"
         self.facts = self.home / "my project.json"
-        self.sample = json.loads((ROOT / "examples/ai-readable-copies/brief.json").read_bytes())
+        self.sample = json.loads((ROOT / "examples/document-demo/brief.json").read_bytes())
         self.facts.write_text(json.dumps(self.sample), encoding="utf8")
         self.repo = self.home / "my repo"
         self.repo.mkdir()

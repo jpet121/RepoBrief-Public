@@ -32,18 +32,18 @@ python3 -B brief.py ../project.json --repo "../My Project" --quick --check ../sh
 ```
 Expect `Verified` and four files. A nonempty README adds `retention.txt`. Check the title in `README.md`. It defaults to the folder name, which might be private. Set `name` to override it. You can add `help` for support and notices. [Review the suggestion](#check-a-suggested-task) before using it.
 ## Discover keywords
-For a full draft, copy [the complete example](../examples/ai-readable-copies/brief.json) to `../project.json`. Replace all sample text and links. Remove `keyword` and `topics`. Write one sentence in `about` containing `{keyword}` once.
+For a full draft, copy [the complete example](../examples/document-demo/brief.json) to `../project.json`. Replace all sample text and links. Remove `keyword` and `topics`. Write one sentence in `about` containing `{keyword}` once.
 ```sh
 python3 -B brief.py ../project.json --repo "../My Project" --out ../preview
 python3 -B brief.py ../project.json --repo "../My Project" --check ../preview
 ```
 
 ## Keep your own keywords
-Use existing facts or copy the [complete template](../examples/ai-readable-copies/brief.json) to `../project.json`. Replace all sample facts and links.
+Use existing facts or copy the [complete template](../examples/document-demo/brief.json) to `../project.json`. Replace all sample facts and links.
 
 Set `keyword` to the phrase you want. Replace `{keyword}` in `about` with that exact phrase. Add `topics`, for example `["document-conversion", "pdf"]`. Use terms supported by the project.
 
-For a single source file, fill in the [complete facts](../examples/ai-readable-copies/brief.json) yourself. The command reads JSON. Keep the source file separate. RepoBrief creates only `README.md` and `about.json`.
+For a single source file, fill in the [complete facts](../examples/document-demo/brief.json) yourself. The command reads JSON. Keep the source file separate. RepoBrief creates only `README.md` and `about.json`.
 ```sh
 python3 -B brief.py ../project.json --out ../manual
 python3 -B brief.py ../project.json --check ../manual

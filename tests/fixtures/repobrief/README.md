@@ -17,7 +17,7 @@ Extract the whole RepoBrief folder. You need Python 3.10 or later installed. No 
 
 ## Try the sample
 
-Press **Enter** at the project prompt. Open **RepoBrief sample** beside the app to see [the example](../../../examples/ai-readable-copies/README.md). Launch again to work on your own project.
+Press **Enter** at the project prompt. Open **RepoBrief sample** beside the app to see [the example](../../../examples/document-demo/README.md). Launch again to work on your own project.
 
 ## Use your project
 
@@ -41,15 +41,15 @@ For a reproducible preview, run both lines for your platform from the RepoBrief 
 **Windows PowerShell**
 
 ```powershell
-python -B brief.py examples/ai-readable-copies/brief.json --out ../repobrief-preview
-python -B brief.py examples/ai-readable-copies/brief.json --check ../repobrief-preview
+python -B brief.py examples/document-demo/brief.json --out ../repobrief-preview
+python -B brief.py examples/document-demo/brief.json --check ../repobrief-preview
 ```
 
 **Linux**
 
 ```sh
-python3 -B brief.py examples/ai-readable-copies/brief.json --out ../repobrief-preview
-python3 -B brief.py examples/ai-readable-copies/brief.json --check ../repobrief-preview
+python3 -B brief.py examples/document-demo/brief.json --out ../repobrief-preview
+python3 -B brief.py examples/document-demo/brief.json --check ../repobrief-preview
 ```
 
 </details>

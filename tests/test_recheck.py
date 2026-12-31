@@ -26,7 +26,7 @@ class Staging(unittest.TestCase):
         self.preview = base / "preview"
 
     def publish(self, help_text):
-        facts = json.loads((ROOT / "examples/ai-readable-copies/brief.json").read_bytes())
+        facts = json.loads((ROOT / "examples/document-demo/brief.json").read_bytes())
         facts["help"] = help_text
         self.facts.write_text(json.dumps(facts))
         cmd = [sys.executable, "-B", ROOT / "brief.py", self.facts,

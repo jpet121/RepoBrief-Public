@@ -19,7 +19,7 @@ class Recovery(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
         self.facts = self.home / "our facts.json"
-        self.sample = (ROOT / "examples/ai-readable-copies/brief.json").read_bytes()
+        self.sample = (ROOT / "examples/document-demo/brief.json").read_bytes()
         self.facts.write_bytes(self.sample)
         self.repo = self.home / "Project A"
         self.repo.mkdir()

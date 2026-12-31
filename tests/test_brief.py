@@ -27,7 +27,7 @@ class TestBrief(unittest.TestCase):
         self.assertEqual(metadata['topics'], facts['topics'])
 
     def test_examples(self):
-        for dest in (SAMPLE, ROOT / "examples/ai-readable-copies"):
+        for dest in (SAMPLE, ROOT / "examples/document-demo"):
             facts = json.loads((dest / "brief.json").read_text(encoding="utf8"))
             files = render(facts)
             for key, value in files.items():

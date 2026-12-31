@@ -55,7 +55,7 @@ class LauncherTests(unittest.TestCase):
             self.assertIn("Verified README.md, GitHub.txt", self.launch(""))
             dest = self.home / ("RepoBrief sample" + suffix)
             self.assertEqual((dest / "README.md").read_bytes(),
-                             (self.app / "examples/ai-readable-copies/README.md").read_bytes())
+                             (self.app / "examples/document-demo/README.md").read_bytes())
             self.assertEqual({p.name for p in dest.iterdir()}, {"README.md", "GitHub.txt"})
 
     def test_suggestion_review_and_save(self):
@@ -101,7 +101,7 @@ class LauncherTests(unittest.TestCase):
             self.assertEqual(guided.folder("Choose"), self.target.resolve())
 
     def test_readonly_parent_and_unsafe_alternative(self):
-        sample = guided.read_json(self.app / "examples/ai-readable-copies/brief.json")
+        sample = guided.read_json(self.app / "examples/document-demo/brief.json")
         other = self.home / "output"
         other.mkdir()
         with patch.object(guided, "write_preview", side_effect=[PermissionError(), None]) as write, \

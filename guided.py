@@ -364,8 +364,8 @@ def main():
     draft = None
     if sample:
         root = APP
-        page = read_json(APP / "examples/ai-readable-copies/brief.json")
-        print("Creating the AI-Readable Copies sample...")
+        page = read_json(APP / "examples/document-demo/brief.json")
+        print("Creating the Document Demo sample...")
     else:
         suggested, files = suggestions(root)
         page = collect(root, suggested, files)

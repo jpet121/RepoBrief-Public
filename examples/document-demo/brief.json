@@ -1,11 +1,11 @@
 {
-  "name": "AI-Readable Copies",
+  "name": "Document Demo",
   "keyword": "document conversion",
   "about": "Run document conversion on your computer to turn PDFs and Office files into Markdown.",
   "audience": "If you work with financial reports, compare the figures with the original first.",
   "problem": "A total can be correct and still sit under the wrong heading.",
   "value": "Open a report in a text editor or share its Markdown copy with an AI assistant.",
-  "needs": "Extract AI-Readable Copies to a short local path outside synced folders. Keep the `.tasker` folder. Follow `.tasker/docs/SETUP.md` for Python 3.12, LibreOffice and the local models.",
+  "needs": "Install the sample converter and open its folder. You need a PDF reader to compare the result.",
   "steps": [
     "Open `Convert.cmd` on Windows or run `./Convert.sh` on Debian Linux. The first run creates `Input` and `Output`.",
     "For a first test, pick a PDF with a labeled table and a total. Close the PDF, place a copy directly in `Input` and run the same launcher again.",
