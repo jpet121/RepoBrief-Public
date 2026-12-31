@@ -4,8 +4,8 @@ import os, re
 from pathlib import Path
 from itertools import pairwise
 from collections import defaultdict, Counter
-from src.purpose import TEST_PATH, declared
-from src.outcomes import C, instructions, outcome
+from src.purpose import NEGATIVE, TEST_PATH, declared
+from src.outcomes import C, ai_workflow, instructions, outcome, workflow_matches
 
 
 FILE_TYPES = dict.fromkeys(C["discover_CODE"].split(), "code")
@@ -273,6 +273,9 @@ def title_pairs(title):
 
 def opening_labels(g):
     docs, _ = instructions(g)
+    for _, path, n, line in g["guide"]:
+        if path.lower() in ROOT_GUIDES:
+            docs[path].append((f"{path}:{n}", line))
     # A label must introduce an instruction, not merely occur inside
     # a longer word, code example or unrelated paragraph.
     opening = set()
@@ -312,7 +315,7 @@ def fallback(title, g):
         result = None
     result = result or capability(code) or documented_label(title, g)
     if not result:
-        raise ValueError("No supported task. Replace {keyword} in about, set keyword and topics, then retry with --manual.")
+        return None
     tags = result.setdefault("related", {})
     first, last = result["primary"].lower().split()
     tags[first + "-" + last] = "primary phrase"
@@ -382,16 +385,88 @@ def keyword_slot(data):
     return slot
 
 
+ROOT_GUIDES = {"readme.md", "agents.md"}
+STALE = re.compile(
+    r"\b(?:legacy|obsolete|outdated|deprecated|removed|formerly|historical|previously|"
+    r"expired|abandoned|superseded|out.of.date|stale|archived?|planned|proposed|future|roadmap|todo|wishlist|unimplemented|"
+    r"changelog|migration|unsupported|discontinued|old|experimental|used to)\b", re.I)
+UNRELATED = re.compile(
+    r"\b(?:examples?|alternatives?|credits?|acknowledg\w*|inspiration|references?|"
+    r"related projects|see also|third.party|dependencies|contributing|license|"
+    r"keywords?|topics?|badges?|comparisons?|other tools|history|release notes|non.goals)\b", re.I)
+
+
+def root_guides(root, names):
+    """Keep original line numbers, including across excluded Markdown sections."""
+    for path in sorted(p for p in names if p.lower() in ROOT_GUIDES):
+        fence = hidden = None
+        comment = False
+        for n, text in enumerate(read_lines(root / path)[:160], 1):
+            line = text.strip()
+            if fence:
+                if re.fullmatch(re.escape(fence[0]) + "{%d,}" % len(fence), line):
+                    fence = None
+                continue
+            if comment or "<!--" in line:
+                comment = "-->" not in line
+                continue
+            marker = re.match(r"^`{3,}|^~{3,}", line)
+            if marker:
+                fence = marker[0]
+                continue
+            heading = re.match(r"^(#{1,6})\s+", line)
+            if heading:
+                level = len(heading[1])
+                if hidden and level <= hidden:
+                    hidden = None
+                if not hidden and (STALE.search(line) or UNRELATED.search(line)):
+                    hidden = level
+            if hidden or len(line) > 1000 or line.startswith((">", "|", "![")) or text.startswith(("    ", "\t")):
+                continue
+            line = re.sub(r"\[([^\]]*)\]\([^)]*\)|https?://\S+", r"\1", line)
+            for sentence in re.split(r"(?<=[?!.])\s+", line):
+                if sentence and not any(rx.search(sentence) for rx in (NEGATIVE, STALE, UNRELATED)):
+                    yield "guide", path, n, sentence
+
+
+def agreed_workflow(guides):
+    """A generic workflow claim without code needs both root documents."""
+    docs = defaultdict(list)
+    for _, path, n, text in guides:
+        docs[path.lower()].append((f"{path}:{n}", text))
+    if docs.keys() != ROOT_GUIDES:
+        return
+    choices = [workflow_matches({key: lines}, lines) for key, lines in docs.items()]
+    if len(choices[0]) == 1 and choices[0].keys() == choices[1].keys():
+        report = next(iter(choices[0].values()))
+        other = next(iter(choices[1].values()))
+        report["signals"]["corroboration"] = other["source"]
+        report["related"] = {k: v for k, v in report["related"].items()
+                             if v and other["related"].get(k)}
+        return report
+
+
+def corroborate_task(report, guides):
+    pattern = re.compile(r"\b" + re.escape(report["primary"]).replace(r"\ ", "[ -]") + r"s?\b", re.I)
+    for _, path, n, text in guides:
+        if pattern.search(text):
+            report.setdefault("documentation", {}).setdefault(path, f"{path}:{n}")
+    return report
+
+
 def scan(root, name, names=None):
     root = Path(root)
     if names is None:
         from src.layout import plan
         names = plan(root)["files"]
     from src.workflow import root_workflow
+    guides = list(root_guides(root, names))
     workflow = root_workflow(root, names, read_lines)
     if workflow:
-        return workflow
-    files = [item for item in inventory(root) if item[1] in names]
+        return corroborate_task(workflow, guides)
+    # Keep raw root prose out of alternate metadata and semantic inference paths.
+    sources = {path for path in names if path.lower() not in ROOT_GUIDES}
+    files = [item for item in inventory(root) if item[1] in sources]
     g = defaultdict(list)
     g["guide"] = list(rows(f for f in files if f[0] == "guide"))
 
@@ -400,11 +475,20 @@ def scan(root, name, names=None):
             g[row[0]].append(row)
 
     def description():
-        return declared(root, name, names, read_lines)
+        return declared(root, name, sources, read_lines)
 
     from src.semantics import refine
-    report = outcome(g, load_code, description) or fallback(name, g)
-    return refine(report, root, names, read_lines)
+    report = outcome(g, load_code, description)
+    if not report:
+        # Root prose may support an operation or label already present in code.
+        g["guide"].extend(guides)
+        if guides:
+            report = outcome(g)
+    if not report:
+        report = fallback(name, g) or agreed_workflow(guides) or ai_workflow(g)
+    if not report:
+        raise ValueError("No supported task. Replace {keyword} in about, set keyword and topics, then retry with --manual.")
+    return corroborate_task(refine(report, root, sources, read_lines), guides)
 
 
 def enrich(data, root, names=None):

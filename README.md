@@ -1,10 +1,10 @@
 # RepoBrief
 
-Turn project facts into a GitHub README, an About description and suggested topics with a guided Windows or Linux launcher.
+Create a GitHub README, About description and topics on Windows or Linux. RepoBrief checks code, README.md and AGENTS.md for relevant keywords.
 
 ## What it does
 
-Choose a project folder and answer a few questions in plain language. RepoBrief suggests topics from local files and lets you edit the draft before saving.
+Choose a project folder and answer a few questions in plain language. Review suggested topics and edit the draft before saving. RepoBrief filters out sections marked as obsolete or planned. Check suggestions against current behavior, especially when documentation may be out of date.
 
 Already have a README? RepoBrief saves each draft in a new folder beside your project, leaving the original intact.
 

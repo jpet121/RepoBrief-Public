@@ -83,7 +83,7 @@ Exit code 2 means the command failed. Preserve your files while investigating.
 | Paths collide | Check case and punctuation against the [move rules](LAYOUT.md), even on Linux. |
 ## Check a suggested task
 Check `source`, `signals`, topic references and each `review` flag in `keywords.json`. Verify the main workflow independently.
-Offline discovery reads planned files up to 1 MB. It skips READMEs and never runs project code.
+Offline discovery reads planned files up to 1 MB. It never runs project code. It checks the first 160 lines of root README.md and AGENTS.md for supporting evidence. It filters marked legacy sections, roadmap items, examples and negated claims. Review documentation citations against current behavior because unmarked stale text can still match.
 English descriptions and implementation clues can describe incidental dependencies. Verification proves reproducibility. It cannot establish search demand.
 ## Review the language
 Use one line per value. Preserve names, commands, attribution and legal text. Replace em dashes in draft prose.

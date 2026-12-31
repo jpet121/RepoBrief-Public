@@ -113,3 +113,52 @@ def outcome(groups, load_code=None, description=None):
                 "Multiple tasks match. Choose a narrower folder or supply keyword and topics, then repeat with --manual."
             )
         return next(iter(choices.values()))
+
+
+# Match a task and independent supporting instructions in the same guide.
+PROMPT_TASK = (
+    r"prompt[ -]engineering|(?:engineer|compile|design|build|create|optimi[sz]e|generate)"
+    r" (?:an? |the )?(?:(?:reusable|AI|LLM|structured|XML) )?prompts?"
+)
+STRUCTURE = r"structured[ -]prompt(?:ing|s)?|prompt[ -]templates?"
+AI_TASK = r"(?:AI|LLM|agentic|AI agent)[ -](?:workflows?|pipelines?|orchestration)"
+AI_RULES = (
+    ("prompt engineering", PROMPT_TASK + r";AI|LLMs?|Codex|language models?|chat|chatbots?|ChatGPT;"
+     r"compile|reusable|templates?|evaluate|test|optimi[sz]e|validation|validate|structured"),
+    ("structured prompting", STRUCTURE + r";context|instructions?|rules?;inputs?|variables?|fields?"),
+    ("AI workflows", AI_TASK + r";run|build|automate|orchestrate|execute|chain;"
+     r"agents?|models?|prompts?|tools?|steps?|tasks?"),
+)
+
+
+def ai_workflow(groups):
+    docs = defaultdict(list)
+    for ref, text in instructions(groups)[1]:
+        path, number = ref.rsplit(":", 1)
+        if opening_instructions(path, int(number)) or (int(number) <= 160
+                and path.lower() in {"agents.md", "readme.md"}):
+            docs[path].append((ref, text))
+    for path in sorted(docs, key=lambda p: (p.count("/"), p.lower() == "readme.md", p)):
+        lines = docs[path]
+        matches = {title: refs for title, rules in AI_RULES
+                   if (refs := required_signals(rules, lines))}
+        if not matches:
+            continue
+        title = next(iter(matches))
+        refs = matches[title]
+        tags = {key.lower().replace(" ", "-"): next(iter(value.values()))
+                for key, value in matches.items()}
+        if "prompt engineering" in matches:
+            structure = citation(STRUCTURE, lines)
+            if not structure and required_signals(r"context;rules?;inputs?", lines):
+                structure = citation(r"XML|JSON", lines)
+            if structure:
+                tags["structured-prompting"] = structure
+            if required_signals(r"compile;run;validated?|validation", lines):
+                tags["ai-workflows"] = citation("run", lines)
+        # Allow the root README to corroborate platforms after establishing the task.
+        support = lines + [row for name, rows in docs.items()
+                           if name.lower() == "readme.md" and name != path for row in rows]
+        tags.update(workflow_topics("codex xml json python linux windows", support))
+        return dict(method="workflow", primary=title, source=next(iter(refs.values())),
+                    signals=refs, related=tags)
